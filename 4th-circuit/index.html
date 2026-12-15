@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電路小實驗室</title>
+<meta name="claude:search" content="給國小四年級學生使用的互動電路實驗桌。可以拖曳三號電池、燈泡、紅色和黑色電線，把電線拉長、縮短、彎曲，接出電池串聯、電池並聯、燈泡串聯和燈泡並聯。形成通路時燈泡會依電路顯示不同亮度，短路時會出現警示。像一張藍綠色實驗墊上的虛擬自然科電學實驗。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 設計：陽光黃標題帶＋藍綠色實驗墊，紅色作為警示與紅電線的強調色 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a1c);--ink:light-dark(#1c1c1a,#eef0ec);--soft:light-dark(#555b58,#aab4b2);--panel:light-dark(#f2f5f4,#18272a);--line:light-dark(#d9e1df,#2b3d40);--sun:#ffcf2e;--mat:light-dark(#1b5a66,#123f48);--red:#e5383b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.6 'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,52px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gBat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55606a"/><stop offset=".4" stop-color="#2b3137"/><stop offset="1" stop-color="#131619"/></linearGradient>
+<linearGradient id="gBand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdf73"/><stop offset=".45" stop-color="#f2aa1f"/><stop offset="1" stop-color="#b5700c"/></linearGradient>
+<linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#737b83"/><stop offset=".33" stop-color="#f3f6f8"/><stop offset=".62" stop-color="#bcc3c9"/><stop offset="1" stop-color="#626a71"/></linearGradient>
+<linearGradient id="gMetalV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f4f6"/><stop offset=".5" stop-color="#b6bdc3"/><stop offset="1" stop-color="#5f676e"/></linearGradient>
+<linearGradient id="gCu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc58f"/><stop offset=".5" stop-color="#cf7430"/><stop offset="1" stop-color="#874312"/></linearGradient>
+<radialGradient id="gGlass" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".5" stop-color="#e2f1f5" stop-opacity=".55"/><stop offset="1" stop-color="#94bfcc" stop-opacity=".75"/></radialGradient>
+<radialGradient id="gGlow"><stop offset="0" stop-color="#fffbe2"/><stop offset=".22" stop-color="#ffe66e" stop-opacity=".9"/><stop offset=".6" stop-color="#ffc21f" stop-opacity=".32"/><stop offset="1" stop-color="#ffb000" stop-opacity="0"/></radialGradient>
+</defs></svg>
+
+<style>
+header{background:var(--sun);color:#1c1c1a;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 28px;padding-bottom:20px!important}
+header h1{font-size:clamp(32px,4.6vw,50px);font-weight:900;letter-spacing:.02em}
+header p{margin:6px 0 0;max-width:40em;font-size:17px}
+header .tag{font-weight:700;font-size:15px;background:#1c1c1a;color:var(--sun);padding:6px 14px;border-radius:99px;white-space:nowrap}
+</style>
+<header class="band">
+  <div>
+    <h1>電路小實驗室</h1>
+    <p>桌上有三號電池、燈泡、紅色和黑色電線。動手接出串聯和並聯，看看燈泡會有多亮！</p>
+  </div>
+  <span class="tag">國小四年級・自然科學 電路實驗</span>
+</header>
+
+<style>
+.labband{padding-top:20px!important}
+.lab{display:grid;grid-template-columns:210px minmax(0,1fr) 300px;gap:18px;align-items:start;max-width:1440px;margin:0 auto}
+@media(max-width:1150px){.lab{grid-template-columns:minmax(0,1fr) 290px}.bin{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:780px){.lab{grid-template-columns:minmax(0,1fr)}.bin{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.bin{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.bin h2{grid-column:1/-1;font-size:18px;font-weight:900}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;gap:4px}
+.item .ic{height:58px;display:grid;place-items:center}
+.item .ic svg{max-height:58px;max-width:100%}
+.item .nm{font-weight:900;font-size:16px;line-height:1.25}
+.item small{display:block;font-weight:500;font-size:13px;color:var(--soft)}
+.ct{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px}
+.ct b{font-size:20px;font-weight:900;min-width:2ch;text-align:center}
+.ct button{width:44px;height:44px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-size:24px;font-weight:900;line-height:1}
+.ct button[data-rm]{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.ct button:disabled{opacity:.35;cursor:default}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tools button{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:15px}
+.tools button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools button:disabled{opacity:.4;cursor:default}
+.tools button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1c1c1a}
+.tools .sp{flex:1}
+#bFix{background:var(--sun);border-color:var(--sun);color:#1c1c1a}
+.hint{font-size:14px;color:var(--soft);margin:0 0 10px;min-height:1.6em}
+.bench{position:relative;height:clamp(440px,66vh,720px);border-radius:20px;overflow:hidden;background-color:var(--mat);background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.14) 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px;box-shadow:inset 0 0 0 6px rgba(0,0,0,.14),inset 0 30px 80px rgba(255,255,255,.06)}
+#bench{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.alarm{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:12px;align-items:center;background:var(--red);color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:al 1s ease-in-out infinite;pointer-events:none}
+.alarm[hidden]{display:none}
+.alarm.warn{background:#e8761c;animation:none}
+.alarm b{display:block;font-size:18px;font-weight:900}
+.alarm span{font-size:14px;line-height:1.4}
+@keyframes al{50%{background:#9e1418}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.chip{display:inline-block;font-weight:900;font-size:22px;padding:4px 18px;border-radius:99px;background:#c9d0ce;color:#1c1c1a}
+.chip.ok{background:var(--sun)}
+.chip.short{background:var(--red);color:#fff;animation:al 1s infinite}
+#msg{margin:10px 0 14px;font-size:16px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0 0 16px;font-size:15px}
+.kv dt{color:var(--soft)}.kv dd{margin:0;font-weight:700}
+.stat h3{font-size:17px;font-weight:900;margin-bottom:8px}
+.bar{display:grid;grid-template-columns:26px minmax(0,1fr) 92px;gap:8px;align-items:center;margin-bottom:8px}
+.bn{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:900;font-size:13px}
+.bt{position:relative;height:16px;border-radius:8px;background:light-dark(#dde4e2,#24363a);overflow:hidden}
+.bt i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd84a,#ffb000);border-radius:8px}
+.bt u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.bv{font-weight:900;font-size:15px;white-space:nowrap}.bv small{font-weight:500;color:var(--soft)}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
+.empty{color:var(--soft);font-size:15px;margin:0}
+/* svg */
+.tr{fill:none;stroke:#fff;stroke-opacity:.6;stroke-width:1.5;stroke-dasharray:3 3}
+.snap{fill:rgba(255,207,46,.35);stroke:#ffcf2e;stroke-width:3}
+.wp{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wsh{fill:none;stroke:#000;stroke-opacity:.22;stroke-width:8;stroke-linecap:round}
+.wsel{fill:none;stroke:#ffcf2e;stroke-width:16;stroke-opacity:.5;stroke-linecap:round}
+.whot{fill:none;stroke:#ff7a1a;stroke-width:7;stroke-linecap:round;animation:fl .3s steps(2) infinite}
+.flow{fill:none;stroke:#fff6b0;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:.1 15.9;pointer-events:none}
+.whit{fill:none;stroke:transparent;cursor:grab}
+.hit{fill:transparent;cursor:grab}
+.bend{fill:#fff;stroke:#1c1c1a;stroke-width:2;pointer-events:none}
+.selb{fill:none;stroke:#ffcf2e;stroke-width:2.5;stroke-dasharray:7 5}
+.hot{fill:#ff3b1f;animation:fl .4s infinite alternate}
+[data-k=part]{cursor:grab}
+@keyframes fl{to{opacity:.15}}
+.bp{font:900 30px 'Noto Sans TC',sans-serif;fill:#1c1c1a;text-anchor:middle;dominant-baseline:central}
+.bm{font:900 30px 'Noto Sans TC',sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.bv2{font:700 13px 'Noto Sans TC',sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.num{font:900 13px 'Noto Sans TC',sans-serif;fill:#1c1c1a;text-anchor:middle;dominant-baseline:central}
+.lvl{font:900 15px 'Noto Sans TC',sans-serif;fill:#fff;stroke:#0b2a30;stroke-width:4;paint-order:stroke;dominant-baseline:central}
+.tlab{font:700 12px 'Noto Sans TC',sans-serif;fill:#fff;stroke:#0b2a30;stroke-width:3;paint-order:stroke;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+</style>
+<section class="band labband">
+  <div class="lab">
+    <div class="bin" id="bin">
+      <h2>器材箱</h2>
+      <div class="item"><span class="ic" id="icBat"></span><span class="nm">三號電池<small>1.5 伏特，有正極＋和負極−</small></span><span class="ct"><button data-rm="bat" aria-label="減少一顆電池">−</button><b id="nbat">0</b><button data-add="bat" aria-label="增加一顆電池">＋</button></span></div>
+      <div class="item"><span class="ic" id="icBulb"></span><span class="nm">燈泡<small>接點：螺紋和底部的金屬</small></span><span class="ct"><button data-rm="bulb" aria-label="減少一個燈泡">−</button><b id="nbulb">0</b><button data-add="bulb" aria-label="增加一個燈泡">＋</button></span></div>
+      <div class="item"><span class="ic" id="icRed"></span><span class="nm">紅色電線<small>可以伸長、縮短、彎曲</small></span><span class="ct"><button data-rm="red" aria-label="減少一條紅色電線">−</button><b id="nred">0</b><button data-add="red" aria-label="增加一條紅色電線">＋</button></span></div>
+      <div class="item"><span class="ic" id="icBlack"></span><span class="nm">黑色電線<small>可以伸長、縮短、彎曲</small></span><span class="ct"><button data-rm="black" aria-label="減少一條黑色電線">−</button><b id="nblack">0</b><button data-add="black" aria-label="增加一條黑色電線">＋</button></span></div>
+    </div>
+
+    <div>
+      <div class="tools">
+        <button id="bRot">旋轉</button>
+        <button id="bStr">拉直電線</button>
+        <button id="bFix" hidden>換新燈泡</button>
+        <button id="bDel">刪除</button>
+        <span class="sp"></span>
+        <button id="bFlow" aria-pressed="true">電流動畫</button>
+        <button id="bUndo">復原</button>
+        <button id="bClr">清空桌面</button>
+      </div>
+      <p class="hint" id="hint"></p>
+      <div class="bench" id="benchWrap">
+        <svg id="bench" role="img" aria-label="電路實驗桌"></svg>
+        <div class="alarm" id="alarm" hidden>
+          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 1 21h22z" fill="#fff"/><path d="M12 9v5" stroke="#c4161c" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.5" r="1.5" fill="#c4161c"/></svg>
+          <div><b id="alT">短路警告！</b><span id="alD"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="stat" aria-live="polite">
+      <span class="chip" id="chip">斷路</span>
+      <p id="msg"></p>
+      <dl class="kv"><dt>電池接法</dt><dd id="kb">—</dd><dt>燈泡接法</dt><dd id="kl">—</dd></dl>
+      <h3>燈泡亮度</h3>
+      <div id="bars"></div>
+      <p class="note">黑色細線 ×1 是「標準亮度」：1 顆電池接 1 個燈泡時的亮度。</p>
+    </aside>
+  </div>
+</section>
+
+<style>
+.learn{background:var(--panel);border-top:1px solid var(--line)}
+.learn h2,.how h2{font-size:clamp(26px,3.2vw,36px);font-weight:900;max-width:1440px;margin:0 auto 6px}
+.learn>p,.how>p{max-width:1440px;margin:0 auto 20px;color:var(--soft)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;max-width:1440px;margin:0 auto}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.card.danger{border:2px solid var(--red)}
+.mini{width:100%;height:160px;border-radius:12px;background-color:var(--mat);background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:16px 16px}
+.card h3{font-size:20px;font-weight:900;margin-top:4px}
+.card.danger h3{color:var(--red)}
+.card p{margin:0;font-size:15px;flex:1}
+.cb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-weight:700;font-size:14px}
+.card button{min-height:44px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:700}
+.card.danger button{background:var(--red);color:#fff}
+</style>
+<section class="band learn" id="learn">
+  <h2>比一比：不同接法，燈泡有多亮？</h2>
+  <p>每張卡片都是真的電路。按下按鈕，就會把它放到實驗桌上讓你動手改。</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;max-width:1440px;margin:0 auto}
+.step{border-top:4px solid var(--ink);padding-top:10px}
+.step b{display:block;font-size:18px;font-weight:900;margin-bottom:4px}
+.step p{margin:0;font-size:15px}
+.safe{max-width:1440px;margin:24px auto 0;background:var(--sun);color:#1c1c1a;border-radius:16px;padding:14px 18px;font-weight:700}
+</style>
+<section class="band how">
+  <h2>怎麼操作？</h2>
+  <p>用滑鼠或手指都可以操作。</p>
+  <div class="steps">
+    <div class="step"><b>拿出器材</b><p>按器材箱的＋增加電池、燈泡或電線，按−就收回一個。</p></div>
+    <div class="step"><b>接上電線</b><p>拖曳電線兩端的銅頭，靠近電池的＋、−，或燈泡的螺紋、底部，就會自動夾住。</p></div>
+    <div class="step"><b>拉長、縮短、彎曲</b><p>把銅頭拉遠電線就變長，拉近就變短；拖曳電線中間可以把它彎曲。雙擊白色彎折點可以拿掉它。</p></div>
+    <div class="step"><b>旋轉和刪除</b><p>點一下器材，再按「旋轉」或「刪除」。電池的＋直接碰到另一顆電池的−，也會接在一起。</p></div>
+  </div>
+  <p class="safe">安全提醒：真實做實驗時，千萬不要用電線把電池的正極和負極直接接在一起（短路），電池和電線會變得很燙，可能燙傷或起火。也不要拿家裡的插座做實驗。</p>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const svg=$('#bench'),wrap=$('#benchWrap');
+const TERMS={bat:[{t:'+',x:80,y:0},{t:'-',x:-75,y:0}],bulb:[{t:'s',x:-15,y:9},{t:'b',x:0,y:38}]};
+const EMF=1.5,RI=0.1,RB=5,GW=100;
+const P0=(()=>{const i=EMF/(RB+RI+2/GW);return i*i*RB})();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const KEY='circuit-lab-v1';
+const off=new Map();
+let st,sel=null,drag=null,snap=null,hist=[],W=900,H=560,HS=1,flowOn=true,raf=0,lastTap={t:0,k:''};
+
+const rotp=(x,y,r)=>{for(let i=0;i<r;i++){const t=x;x=-y;y=t}return{x,y}};
+const tpos=(p,t)=>{const d=TERMS[p.type].find(q=>q.t===t),r=rotp(d.x,d.y,p.rot);return{x:p.x+r.x,y:p.y+r.y}};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const lastI=w=>w.pts.length-1;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const r1=v=>Math.round(v*10)/10;
+
+/* ---------- 電路計算（節點分析） ---------- */
+function gauss(A,b){const n=b.length;
+  for(let c=0;c<n;c++){let m=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[m][c]))m=r;
+    let t=A[c];A[c]=A[m];A[m]=t;t=b[c];b[c]=b[m];b[m]=t;
+    const pv=A[c][c]||1e-12;
+    for(let r=c+1;r<n;r++){const f=A[r][c]/pv;if(!f)continue;for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c]}}
+  const x=new Float64Array(n);
+  for(let r=n-1;r>=0;r--){let s=b[r];for(let k=r+1;k<n;k++)s-=A[r][k]*x[k];x[r]=s/(A[r][r]||1e-12)}
+  return x}
+function solve(s){
+  const pts=[],tix={};
+  s.parts.forEach(p=>TERMS[p.type].forEach(d=>{tix[p.id+d.t]=pts.length;pts.push(tpos(p,d.t))}));
+  const wix=s.wires.map(w=>{const a=pts.length;pts.push(w.pts[0],w.pts[lastI(w)]);return a});
+  const n=pts.length,par=[...Array(n).keys()];
+  const f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(dist(pts[i],pts[j])<6)par[f(i)]=f(j);
+  const map={};let N=0;const nd=i=>{const r=f(i);if(map[r]===undefined)map[r]=N++;return map[r]};
+  const el=[];
+  s.parts.forEach(p=>{if(p.type==='bat')el.push({k:'bat',p,a:nd(tix[p.id+'+']),b:nd(tix[p.id+'-'])});
+    else el.push({k:p.broken?'open':'bulb',p,a:nd(tix[p.id+'s']),b:nd(tix[p.id+'b'])})});
+  s.wires.forEach((w,i)=>el.push({k:'wire',w,a:nd(wix[i]),b:nd(wix[i]+1)}));
+  const G=Array.from({length:N},()=>new Float64Array(N)),I=new Float64Array(N);
+  const stamp=(a,b,g)=>{G[a][a]+=g;G[b][b]+=g;G[a][b]-=g;G[b][a]-=g};
+  for(let i=0;i<N;i++)G[i][i]+=1e-6;
+  el.forEach(e=>{if(e.k==='bat'){stamp(e.a,e.b,1/RI);I[e.a]+=EMF/RI;I[e.b]-=EMF/RI}
+    else if(e.k==='bulb')stamp(e.a,e.b,1/RB);else if(e.k==='wire')stamp(e.a,e.b,GW)});
+  const V=N?gauss(G,I):[];
+  const r={bat:{},bulb:{},wire:{}};
+  el.forEach(e=>{const va=V[e.a],vb=V[e.b],dv=va-vb;
+    if(e.k==='bat')r.bat[e.p.id]={i:(EMF-dv)/RI,va,vb};
+    else if(e.k==='bulb'){const i=dv/RB;r.bulb[e.p.id]={i,b:i*i*RB/P0,va,vb}}
+    else if(e.k==='open')r.bulb[e.p.id]={i:0,b:0,va,vb};
+    else r.wire[e.w.id]=dv*GW});
+  return r}
+let burnedNow=false;
+function compute(){let r=solve(st);burnedNow=false;
+  for(const p of st.parts)if(p.type==='bulb'&&!p.broken&&r.bulb[p.id].b>10){p.broken=true;burnedNow=true}
+  if(burnedNow)r=solve(st);return r}
+
+/* ---------- 畫圖 ---------- */
+function smooth(p){
+  if(p.length<3)return `M${p[0].x},${p[0].y}L${p[p.length-1].x},${p[p.length-1].y}`;
+  let d=`M${p[0].x},${p[0].y}`;
+  for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
+    d+=`C${b.x+(c.x-a.x)/6},${b.y+(c.y-a.y)/6} ${c.x-(e.x-b.x)/6},${c.y-(e.y-b.y)/6} ${c.x},${c.y}`}
+  return d}
+const T=(x,y,s,c,cr)=>`<text x="${x}" y="${y}" class="${c}" transform="rotate(${cr} ${x} ${y})">${s}</text>`;
+function shadowSVG(p){const g=`<g transform="translate(${p.x+4} ${p.y+8}) rotate(${p.rot*90})" fill="#000" opacity=".26">`;
+  return p.type==='bat'?g+`<rect x="-76" y="-21" width="160" height="42" rx="10"/></g>`:g+`<circle cy="-42" r="30"/><rect x="-15" y="-12" width="30" height="50" rx="7"/></g>`}
+function batSVG(p,hot,main,isSel){
+  const cr=-p.rot*90;
+  return `<g transform="translate(${p.x} ${p.y}) rotate(${p.rot*90})" ${main?`data-k="part" data-id="${p.id}"`:''}>
+  <rect x="-76" y="-19" width="10" height="38" rx="3" fill="url(#gMetalV)"/>
+  <rect x="64" y="-19" width="10" height="38" rx="3" fill="url(#gMetalV)"/>
+  <rect x="71" y="-9" width="10" height="18" rx="3" fill="url(#gMetalV)" stroke="#5f676e" stroke-width="1"/>
+  <rect x="-70" y="-22" width="138" height="44" rx="7" fill="url(#gBat)"/>
+  <rect x="22" y="-22" width="46" height="44" rx="7" fill="url(#gBand)"/><rect x="22" y="-22" width="12" height="44" fill="url(#gBand)"/>
+  <rect x="-66" y="-19" width="130" height="7" rx="3.5" fill="#fff" opacity=".22"/>
+  ${T(46,1,'+','bp',cr)}${T(-50,0,'−','bm',cr)}${T(-10,1,'1.5V','bv2',cr)}
+  ${hot?`<rect x="-70" y="-22" width="138" height="44" rx="7" class="hot"/><path d="M84,-26 l6,12 l10,-6 l-4,12 l12,4 l-12,6 l4,12 l-10,-6 l-6,12 l-3,-13 l-12,2 l8,-9 l-8,-9 l12,2z" fill="#ffe14d" class="hot"/>`:''}
+  ${isSel?'<rect x="-88" y="-32" width="182" height="64" rx="12" class="selb"/>':''}
+  </g>`}
+const GLASS='M-11,-6 C-11,-16 -30,-24 -30,-42 A30,30 0 1 1 30,-42 C30,-24 11,-16 11,-6 Z';
+function inten(b){return b<0.03?0:Math.min(1,Math.sqrt(b)/2)}
+function bulbSVG(p,info,main,isSel){
+  const i=p.broken?0:inten(info?info.b:0);
+  const fil=p.broken?'M-8,-40 l2.7,-5 l2.7,5 l1,3 M8,-40 l-2.7,-5 l-2.7,5':'M-8,-40 l2.7,-5 l2.7,5 l2.7,-5 l2.7,5 l2.7,-5 l2.7,5';
+  let th='';for(const y of[-2,5,12,19])th+=`<path d="M-15.5,${y} Q0,${y+5} 15.5,${y}" stroke="#7e868d" stroke-width="3" fill="none"/><path d="M-15,${y+2.6} Q0,${y+7.6} 15,${y+2.6}" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" fill="none"/>`;
+  return `<g transform="translate(${p.x} ${p.y}) rotate(${p.rot*90})" ${main?`data-k="part" data-id="${p.id}"`:''}>
+  ${i?`<circle cy="-42" r="${50+120*i}" fill="url(#gGlow)" opacity="${0.35+0.65*i}"/>`:''}
+  <path d="${GLASS}" fill="url(#gGlass)" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>
+  ${i?`<path d="${GLASS}" fill="#fff1a0" opacity="${(0.25+0.75*i).toFixed(2)}"/>`:''}
+  ${p.broken?`<path d="${GLASS}" fill="#3b3f44" opacity=".45"/>`:''}
+  <path d="M-5,-6 L-8,-40 M5,-6 L8,-40" stroke="#6c5f52" stroke-width="1.6" fill="none"/>
+  <path d="${fil}" stroke="${i?'#fff8d6':'#4d4036'}" stroke-width="${i?2.6:1.8}" fill="none" stroke-linejoin="round"/>
+  <path d="M-19,-56 A21,21 0 0 1 -6,-67" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/>
+  <rect x="-15" y="-6" width="30" height="30" rx="3" fill="url(#gMetal)"/>${th}
+  <rect x="-10" y="24" width="20" height="7" rx="2" fill="#24272a"/>
+  <path d="M-6.5,30.5 Q0,42 6.5,30.5 Z" fill="url(#gMetal)" stroke="#5f676e" stroke-width="1"/>
+  ${isSel?'<rect x="-42" y="-82" width="84" height="130" rx="14" class="selb"/>':''}
+  </g>`}
+const LV=b=>b<0.03?'不亮':b<0.45?'微亮':b<1.7?'亮':b<5?'很亮':'超亮';
+const fmt=b=>b<0.03?'0':b<0.75?String(Math.round(b*20)/20):String(Math.round(b*2)/2);
+function bulbLabel(p,info,n){
+  const g=rotp(0,-42,p.rot),x=p.x+g.x+34,y=p.y+g.y-36;
+  return `<g transform="translate(${x} ${y})" pointer-events="none"><circle r="12" fill="#fff" stroke="#1c1c1a" stroke-width="2"/><text class="num">${n}</text><text x="18" class="lvl">${p.broken?'燒壞了':LV(info.b)}</text></g>`}
+const WC={red:['#e3262c','#8c1015','#ff9ea1'],black:['#2b2d30','#030303','#9aa0a6']};
+function wireSVG(w,i,o){
+  const d=smooth(w.pts),c=WC[w.color],isSel=o.sel&&o.sel.k==='wire'&&o.sel.id===w.id;
+  let s='<g>';
+  if(isSel)s+=`<path d="${d}" class="wsel"/>`;
+  s+=`<path d="${d}" stroke="${c[1]}" stroke-width="9.5" class="wp"/><path d="${d}" stroke="${c[0]}" stroke-width="7" class="wp"/><path d="${d}" stroke="${c[2]}" stroke-width="1.6" class="wp" opacity=".6" transform="translate(-.6 -1.8)"/>`;
+  if(Math.abs(i)>4&&(o.main||o.showHot))s+=`<path d="${d}" class="whot"/>`;
+  if(o.main&&flowOn&&Math.abs(i)>0.01)s+=`<path d="${d}" class="flow" data-w="${w.id}" data-i="${i}" style="stroke-dashoffset:${off.get(w.id)||0}"/>`;
+  if(o.main)s+=`<path d="${d}" class="whit" data-k="wire" data-id="${w.id}" style="stroke-width:${24*HS}"/>`;
+  [0,lastI(w)].forEach(j=>{const p=w.pts[j],q=w.pts[j?j-1:1],a=Math.atan2(p.y-q.y,p.x-q.x)*180/Math.PI;
+    s+=`<g transform="translate(${p.x} ${p.y}) rotate(${a})" pointer-events="none"><rect x="-19" y="-5.2" width="13" height="10.4" rx="2.5" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><rect x="-8" y="-2.8" width="10" height="5.6" rx="2.2" fill="url(#gCu)"/></g>`;
+    if(o.main)s+=`<circle cx="${p.x}" cy="${p.y}" r="${16*HS}" class="hit" data-k="end" data-id="${w.id}" data-j="${j}"/>`});
+  if(isSel)for(let j=1;j<lastI(w);j++){const p=w.pts[j];s+=`<circle cx="${p.x}" cy="${p.y}" r="7" class="bend"/><circle cx="${p.x}" cy="${p.y}" r="${15*HS}" class="hit" data-k="bend" data-id="${w.id}" data-j="${j}"/>`}
+  return s+'</g>'}
+function scene(s,r,o){
+  let out='';
+  for(const p of s.parts)out+=shadowSVG(p);
+  for(const p of s.parts){const isSel=o.main&&o.sel&&o.sel.k==='part'&&o.sel.id===p.id;
+    out+=p.type==='bat'?batSVG(p,(o.main||o.showHot)&&Math.abs(r.bat[p.id].i)>4,o.main,isSel):bulbSVG(p,r.bulb[p.id],o.main,isSel)}
+  if(o.main){let n=0;for(const p of s.parts)if(p.type==='bulb')out+=bulbLabel(p,r.bulb[p.id],++n);
+    for(const p of s.parts)for(const d of TERMS[p.type]){const q=tpos(p,d.t);out+=`<circle cx="${q.x}" cy="${q.y}" r="7" class="tr" pointer-events="none"/>`}}
+  for(const w of s.wires)out+=`<path d="${smooth(w.pts)}" class="wsh" transform="translate(3 6)"/>`;
+  for(const w of s.wires)out+=wireSVG(w,r.wire[w.id]||0,o);
+  if(o.snap)out+=`<circle cx="${o.snap.x}" cy="${o.snap.y}" r="15" class="snap" pointer-events="none"/>${o.snap.lab?`<text x="${o.snap.x}" y="${o.snap.y-28}" class="tlab">${o.snap.lab}</text>`:''}`;
+  return out}
+
+/* ---------- 狀態與預設電路 ---------- */
+const mk=()=>({parts:[],wires:[],nid:1});
+function addP(s,type,x,y,rot=0){const p={id:s.nid++,type,x,y,rot};s.parts.push(p);return p}
+function link(s,color,p1,t1,p2,t2,sag){const a=tpos(p1,t1),b=tpos(p2,t2),[dx,dy]=Array.isArray(sag)?sag:[0,sag||40];
+  const w={id:s.nid++,color,pts:[a,{x:(a.x+b.x)/2+dx,y:(a.y+b.y)/2+dy},b],at:[{id:p1.id,t:t1},{id:p2.id,t:t2}]};s.wires.push(w);return w}
+function loose(s,color,x,y){const w={id:s.nid++,color,pts:[{x:x-80,y},{x,y:y+26},{x:x+80,y}],at:[null,null]};s.wires.push(w);return w}
+const PRE={
+  basic(s,cx,cy){const b=addP(s,'bat',cx-110,cy+90),l=addP(s,'bulb',cx+110,cy-20);link(s,'red',b,'+',l,'b',50);link(s,'black',b,'-',l,'s',[-40,-110])},
+  batS(s,cx,cy){const A=addP(s,'bat',cx-170,cy+90),B=addP(s,'bat',cx-170+155,cy+90),l=addP(s,'bulb',cx+170,cy-20);link(s,'red',B,'+',l,'b',50);link(s,'black',A,'-',l,'s',[0,-150])},
+  batP(s,cx,cy){const A=addP(s,'bat',cx-110,cy+30),B=addP(s,'bat',cx-110,cy+130),l=addP(s,'bulb',cx+150,cy-40);
+    link(s,'red',A,'+',l,'b',[0,20]);link(s,'red',B,'+',l,'b',[30,45]);link(s,'black',A,'-',l,'s',[-90,-110]);link(s,'black',B,'-',l,'s',[-190,-170])},
+  bulbS(s,cx,cy){const b=addP(s,'bat',cx-130,cy+120),L1=addP(s,'bulb',cx-60,cy-50),L2=addP(s,'bulb',cx+130,cy-50);
+    link(s,'red',b,'+',L1,'b',[40,0]);link(s,'red',L1,'s',L2,'s',[0,-120]);link(s,'black',L2,'b',b,'-',[60,120])},
+  bulbP(s,cx,cy){const b=addP(s,'bat',cx-150,cy+120),L1=addP(s,'bulb',cx-10,cy-60),L2=addP(s,'bulb',cx+160,cy-60);
+    link(s,'red',b,'+',L1,'b',[30,0]);link(s,'red',b,'+',L2,'b',[0,70]);link(s,'black',b,'-',L1,'s',[-80,-90]);link(s,'black',b,'-',L2,'s',[-110,-200])},
+  short(s,cx,cy){PRE.basic(s,cx,cy);link(s,'red',s.parts[0],'+',s.parts[0],'-',[0,80])},
+  start(s,cx,cy){PRE.basic(s,cx-40,cy);addP(s,'bulb',cx+250,cy+60);loose(s,'red',cx+170,cy+200)}
+};
+
+function req(){if(!raf)raf=requestAnimationFrame(render)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function commit(before){hist.push(before);if(hist.length>80)hist.shift();save()}
+function follow(q){for(const w of st.wires)w.at.forEach((a,e)=>{if(a&&a.id===q.id){const t=tpos(q,a.t);w.pts[e?lastI(w):0]={x:t.x,y:t.y}}})}
+function clampAll(){for(const p of st.parts){p.x=cl(p.x,50,W-50);p.y=cl(p.y,50,H-50);follow(p)}
+  for(const w of st.wires)w.pts.forEach((p,j)=>{if((j===0&&w.at[0])||(j===lastI(w)&&w.at[1]))return;p.x=cl(p.x,10,W-10);p.y=cl(p.y,10,H-10)})}
+function measure(){const r=wrap.getBoundingClientRect();if(!r.width)return;const k=r.width<720?720/r.width:1;
+  W=r.width*k;H=r.height*k;HS=Math.max(1,k*.8);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);if(st){clampAll();req()}}
+
+/* ---------- 主畫面 ---------- */
+function kind(items,unit){
+  if(!items.length)return '沒有電流';const n=items.length;if(n===1)return `1 ${unit}`;
+  const hi=items.map(x=>Math.max(x.va,x.vb)),lo=items.map(x=>Math.min(x.va,x.vb)),same=a=>a.every(v=>Math.abs(v-a[0])<0.05);
+  if(same(hi)&&same(lo))return `${n} ${unit}・並聯`;
+  const c=items.map(x=>Math.abs(x.i));if(c.every(v=>Math.abs(v-c[0])<0.03*c[0]+1e-4))return `${n} ${unit}・串聯`;
+  return `${n} ${unit}・串聯與並聯混合`}
+function status(r){
+  const bats=st.parts.filter(p=>p.type==='bat'),bulbs=st.parts.filter(p=>p.type==='bulb');
+  const shortB=bats.filter(p=>Math.abs(r.bat[p.id].i)>4),lit=bulbs.filter(p=>!p.broken&&r.bulb[p.id].b>0.03),broken=bulbs.filter(p=>p.broken);
+  const actB=bats.filter(p=>Math.abs(r.bat[p.id].i)>0.02),rev=actB.some(p=>r.bat[p.id].i<-0.02);
+  let state,msg;
+  if(shortB.length){state='short';msg='短路了！有電線直接把電池的正極和負極接在一起，電流不經過燈泡，所以燈泡不亮。真實的電池會變得很燙，請馬上拆掉那條電線。'}
+  else if(lit.length){state='ok';msg='通路！電流從電池的正極出發，經過燈泡，再流回負極，燈泡就亮了。';const un=bulbs.length-lit.length-broken.length;if(un>0)msg+=` 有 ${un} 個燈泡沒有接進通路，所以不亮。`}
+  else{state='open';msg=!bats.length?'桌上還沒有電池。按「三號電池」旁邊的＋，拿一顆出來吧！':!bulbs.length?'桌上還沒有燈泡。按「燈泡」旁邊的＋，拿一個出來吧！':'還是斷路。燈泡的「螺紋」和「底部」要各接一條電線，分別連到電池的正極和負極，繞成一個圈，燈泡才會亮。';
+    if(bats.length>1&&bulbs.length)msg+=' 也檢查看看：電池有沒有正負極接反、互相抵消？'}
+  if(rev&&state!=='short')msg+=' 注意：有電池的正負極接反了。';
+  if(lit.some(p=>r.bulb[p.id].b>6))msg+=' 燈泡太亮了，再加電池可能會燒壞！';
+  const chip=$('#chip');chip.className='chip '+state;chip.textContent={ok:'通路',open:'斷路',short:'短路'}[state];
+  $('#msg').textContent=msg;
+  $('#kb').textContent=state==='short'?'短路中':kind(actB.map(p=>r.bat[p.id]),'顆電池');
+  $('#kl').textContent=kind(lit.map(p=>r.bulb[p.id]),'個燈泡');
+  const mx=Math.max(4,...bulbs.map(p=>r.bulb[p.id].b));
+  $('#bars').innerHTML=bulbs.map((p,k)=>{const b=p.broken?0:r.bulb[p.id].b;
+    return `<div class="bar"><span class="bn">${k+1}</span><div class="bt"><i style="width:${Math.min(100,b/mx*100)}%"></i><u style="left:${100/mx}%"></u></div><span class="bv">${p.broken?'燒壞了':LV(b)} <small>×${fmt(b)}</small></span></div>`}).join('')||'<p class="empty">桌上還沒有燈泡。</p>';
+  const al=$('#alarm');
+  if(state==='short'){al.hidden=false;al.className='alarm';$('#alT').textContent='短路警告！';$('#alD').textContent='電池的正極和負極被電線直接接在一起了，電池會發燙。請拆掉閃爍的電線。'}
+  else if(broken.length){al.hidden=false;al.className='alarm warn';$('#alT').textContent='燈泡燒壞了！';$('#alD').textContent='電池太多、電壓太高，燈絲斷掉了。點選燈泡，再按「換新燈泡」。'}
+  else al.hidden=true;
+  for(const t of['bat','bulb','red','black']){const n=t==='bat'||t==='bulb'?st.parts.filter(p=>p.type===t).length:st.wires.filter(w=>w.color===t).length;
+    $('#n'+t).textContent=n;document.querySelector(`[data-rm="${t}"]`).disabled=!n}
+}
+function selObj(){if(!sel)return null;return sel.k==='part'?st.parts.find(p=>p.id===sel.id):st.wires.find(w=>w.id===sel.id)}
+function tools(){
+  const o=selObj();if(!o)sel=null;
+  $('#bRot').disabled=!(sel&&sel.k==='part');$('#bDel').disabled=!sel;
+  $('#bStr').disabled=!(sel&&sel.k==='wire'&&o.pts.length>2);
+  $('#bFix').hidden=!(sel&&sel.k==='part'&&o.broken);$('#bUndo').disabled=!hist.length;
+  $('#hint').textContent=!sel?'點選器材可以旋轉或刪除。把電線的銅頭拖到電池的＋、−或燈泡的螺紋、底部就會接上。'
+    :sel.k==='wire'?'已選取電線：拖曳銅頭可以伸長、縮短；拖曳電線中間可以彎曲；雙擊白色彎折點可以拿掉它。'
+    :o.type==='bat'?'已選取三號電池：拖曳可以移動。把一顆電池的＋碰到另一顆電池的−，就是串聯。'
+    :'已選取燈泡：兩條電線要分別接到「螺紋」和「底部」這兩個金屬接點。'}
+function render(){raf=0;const r=compute();svg.innerHTML=scene(st,r,{main:true,sel,snap});status(r);tools();if(burnedNow)save()}
+
+/* ---------- 拖曳操作 ---------- */
+function P(e){const m=svg.getScreenCTM();return m?new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()):{x:0,y:0}}
+function segNear(w,p){let best=0,bd=1e9;for(let i=0;i<lastI(w);i++){const a=w.pts[i],b=w.pts[i+1],dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy||1,t=cl(((p.x-a.x)*dx+(p.y-a.y)*dy)/L,0,1),d=Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);if(d<bd){bd=d;best=i}}return best}
+function findSnap(w,p){let best=null,bd=26*HS;
+  for(const q of st.parts)for(const d of TERMS[q.type]){const t=tpos(q,d.t),dd=dist(t,p);if(dd<bd){bd=dd;best={x:t.x,y:t.y,at:{id:q.id,t:d.t},lab:{'+':'正極 ＋','-':'負極 −',s:'螺紋',b:'底部'}[d.t]}}}
+  if(best)return best;bd=16*HS;
+  for(const v of st.wires){if(v===w)continue;for(const j of[0,lastI(v)]){const dd=dist(v.pts[j],p);if(dd<bd){bd=dd;best={x:v.pts[j].x,y:v.pts[j].y,at:null}}}}
+  return best}
+function snapPart(q){
+  outer:for(const d of TERMS[q.type]){const tp=tpos(q,d.t);
+    for(const o of st.parts){if(o===q)continue;for(const od of TERMS[o.type]){const op=tpos(o,od.t);if(dist(op,tp)<22){q.x+=op.x-tp.x;q.y+=op.y-tp.y;break outer}}}}
+  follow(q);
+  for(const d of TERMS[q.type]){const tp=tpos(q,d.t);for(const w of st.wires)[0,1].forEach(e=>{const j=e?lastI(w):0;if(!w.at[e]&&dist(w.pts[j],tp)<18){w.pts[j]={x:tp.x,y:tp.y};w.at[e]={id:q.id,t:d.t}}})}}
+svg.addEventListener('pointerdown',e=>{
+  const p=P(e),tg=e.target.closest('[data-k]');
+  if(!tg){sel=null;req();return}
+  e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  const k=tg.dataset.k,id=+tg.dataset.id,before=JSON.stringify(st),base={before,moved:false,sx:p.x,sy:p.y};
+  if(k==='part'){const q=st.parts.find(x=>x.id===id);sel={k:'part',id};st.parts.splice(st.parts.indexOf(q),1);st.parts.push(q);drag={...base,k,q,dx:p.x-q.x,dy:p.y-q.y}}
+  else{const w=st.wires.find(x=>x.id===id);sel={k:'wire',id};st.wires.splice(st.wires.indexOf(w),1);st.wires.push(w);
+    if(k==='end')drag={...base,k,w,j:+tg.dataset.j};
+    else if(k==='bend'){const j=+tg.dataset.j,key=id+':'+j,now=performance.now();
+      if(now-lastTap.t<380&&lastTap.k===key){w.pts.splice(j,1);commit(before);lastTap={t:0,k:''};drag=null;req();return}
+      lastTap={t:now,k:key};drag={...base,k,w,j}}
+    else{let j;if(w.pts.length>=10){j=1;let bd=1e9;for(let i=1;i<lastI(w);i++){const d=dist(w.pts[i],p);if(d<bd){bd=d;j=i}}drag={...base,k:'bend',w,j}}
+      else{j=segNear(w,p)+1;w.pts.splice(j,0,{x:p.x,y:p.y});drag={...base,k:'bend',w,j,ins:true}}}}
+  req()});
+svg.addEventListener('pointermove',e=>{
+  if(!drag)return;const p=P(e);
+  if(!drag.moved&&Math.hypot(p.x-drag.sx,p.y-drag.sy)<4)return;drag.moved=true;
+  const x=cl(p.x,10,W-10),y=cl(p.y,10,H-10);
+  if(drag.k==='part'){const q=drag.q;q.x=cl(p.x-drag.dx,40,W-40);q.y=cl(p.y-drag.dy,40,H-40);follow(q)}
+  else if(drag.k==='end'){const w=drag.w;w.pts[drag.j]={x,y};w.at[drag.j?1:0]=null;snap=findSnap(w,{x,y})}
+  else drag.w.pts[drag.j]={x,y};
+  req()});
+function up(){
+  if(!drag)return;const d=drag;drag=null;
+  if(d.k==='part'&&d.moved)snapPart(d.q);
+  if(d.k==='end'&&d.moved){const s=findSnap(d.w,d.w.pts[d.j]);if(s){d.w.pts[d.j]={x:s.x,y:s.y};d.w.at[d.j?1:0]=s.at}}
+  if(d.ins&&!d.moved)d.w.pts.splice(d.j,1);
+  if(d.moved)commit(d.before);
+  snap=null;req()}
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+
+/* ---------- 按鈕 ---------- */
+function spot(){for(let k=0;k<60;k++){const a=k*2.4,rr=34*Math.sqrt(k),x=W/2+Math.cos(a)*rr*1.4,y=H/2+Math.sin(a)*rr;
+  if(x<100||x>W-100||y<90||y>H-70)continue;
+  if(st.parts.every(p=>Math.hypot(p.x-x,p.y-y)>150)&&st.wires.every(w=>w.pts.every(q=>Math.hypot(q.x-x,q.y-y)>70)))return{x,y}}
+  return{x:W/2+(Math.random()-.5)*120,y:H/2+(Math.random()-.5)*80}}
+function add(t){const before=JSON.stringify(st),s=spot();
+  if(t==='bat'||t==='bulb'){const p=addP(st,t,s.x,s.y);sel={k:'part',id:p.id}}
+  else{const w=loose(st,t,s.x,s.y);sel={k:'wire',id:w.id}}
+  commit(before);req()}
+function delPart(p){st.parts.splice(st.parts.indexOf(p),1);for(const w of st.wires)w.at=w.at.map(a=>a&&a.id===p.id?null:a)}
+function rm(t){const before=JSON.stringify(st);
+  if(t==='bat'||t==='bulb'){const l=st.parts.filter(p=>p.type===t);if(!l.length)return;delPart(l[l.length-1])}
+  else{const l=st.wires.filter(w=>w.color===t);if(!l.length)return;st.wires.splice(st.wires.indexOf(l[l.length-1]),1)}
+  commit(before);req()}
+function del(){const o=selObj();if(!o)return;const before=JSON.stringify(st);
+  if(sel.k==='part')delPart(o);else st.wires.splice(st.wires.indexOf(o),1);sel=null;commit(before);req()}
+function rot(){const o=selObj();if(!o||sel.k!=='part')return;const before=JSON.stringify(st);o.rot=(o.rot+1)%4;follow(o);commit(before);req()}
+function undo(){if(!hist.length)return;st=JSON.parse(hist.pop());sel=null;save();req()}
+function preset(k){const before=JSON.stringify(st);st=mk();PRE[k](st,W/2,H/2);clampAll();sel=null;commit(before);req();
+  wrap.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}
+$('#bin').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.add)add(b.dataset.add);else if(b.dataset.rm)rm(b.dataset.rm)});
+$('#bRot').onclick=rot;$('#bDel').onclick=del;$('#bUndo').onclick=undo;
+$('#bStr').onclick=()=>{const o=selObj();if(!o||sel.k!=='wire')return;const before=JSON.stringify(st);o.pts=[o.pts[0],o.pts[lastI(o)]];commit(before);req()};
+$('#bFix').onclick=()=>{const o=selObj();if(!o)return;const before=JSON.stringify(st);o.broken=false;commit(before);req()};
+$('#bClr').onclick=()=>{const before=JSON.stringify(st);st=mk();sel=null;commit(before);req()};
+$('#bFlow').onclick=e=>{flowOn=!flowOn;e.currentTarget.setAttribute('aria-pressed',flowOn);req()};
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+  else if(e.key==='Delete'||e.key==='Backspace'){if(sel){e.preventDefault();del()}}
+  else if(e.key==='r'||e.key==='R')rot()});
+
+/* ---------- 器材箱圖示與知識卡 ---------- */
+const empty={bat:{},bulb:{},wire:{}};
+$('#icBat').innerHTML=`<svg viewBox="-84 -28 170 56" width="120">${batSVG({x:0,y:0,rot:0},false,false,false)}</svg>`;
+$('#icBulb').innerHTML=`<svg viewBox="-36 -76 72 120" height="58">${bulbSVG({x:0,y:0,rot:0},{b:0},false,false)}</svg>`;
+const wIcon=c=>`<svg viewBox="0 0 200 60" width="120">${wireSVG({id:0,color:c,pts:[{x:20,y:40},{x:100,y:14},{x:180,y:40}]},0,{})}</svg>`;
+$('#icRed').innerHTML=wIcon('red');$('#icBlack').innerHTML=wIcon('black');
+const CARDS=[
+  {k:'basic',t:'1 顆電池＋1 個燈泡',d:'電流從電池正極出發，經過燈泡，再回到負極，形成通路，燈泡就會亮。這是比較亮度的「標準」。'},
+  {k:'batS',t:'電池串聯',d:'一顆電池的正極接另一顆電池的負極，像排隊一樣接成一串。燈泡比標準亮很多。'},
+  {k:'batP',t:'電池並聯',d:'兩顆電池各自用電線接到燈泡：正極都接燈泡底部、負極都接燈泡螺紋。燈泡亮度和一顆電池差不多，但可以亮比較久。'},
+  {k:'bulbS',t:'燈泡串聯',d:'兩個燈泡排在同一條路上，電流要依序經過。每個燈泡都變暗；拿掉一個，另一個也會熄滅。'},
+  {k:'bulbP',t:'燈泡並聯',d:'兩個燈泡各自用兩條電線接到電池的正極和負極。每個燈泡都和標準差不多亮；拿掉一個，另一個還會亮。'},
+  {k:'short',t:'短路（危險）',d:'電線直接把正極和負極接起來，電流不經過燈泡。燈泡不亮，電池和電線卻會變得很燙。'}];
+function bbox(s){let a=1e9,b=1e9,c=-1e9,d=-1e9;const add=(x,y,m)=>{a=Math.min(a,x-m);b=Math.min(b,y-m);c=Math.max(c,x+m);d=Math.max(d,y+m)};
+  s.parts.forEach(p=>add(p.x,p.y-(p.type==='bulb'?30:0),p.type==='bat'?95:85));s.wires.forEach(w=>w.pts.forEach(p=>add(p.x,p.y,20)));return `${a} ${b} ${c-a} ${d-b}`}
+$('#cards').innerHTML=CARDS.map(c=>{const s=mk();PRE[c.k](s,360,260);const r=solve(s),L=s.parts.filter(p=>p.type==='bulb'),b=c.k==='short'?0:Math.max(...L.map(p=>r.bulb[p.id].b)),dg=c.k==='short';
+  return `<article class="card${dg?' danger':''}"><svg class="mini" viewBox="${bbox(s)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${scene(s,r,{showHot:dg})}</svg><h3>${c.t}</h3><p>${c.d}</p><div class="cb"><div class="bt"><i style="width:${Math.min(100,b/4*100)}%"></i><u style="left:25%"></u></div><span>${dg?'燈泡不亮，電池發燙':'每個燈泡約 ×'+fmt(b)}</span></div><button data-p="${c.k}">放到實驗桌試試看</button></article>`}).join('');
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)preset(b.dataset.p)});
+
+/* ---------- 電流動畫 ---------- */
+let lt=performance.now();
+function tick(t){const dt=Math.min(.05,(t-lt)/1000);lt=t;
+  if(!reduce&&flowOn&&!document.hidden)for(const el of svg.querySelectorAll('.flow')){const id=+el.dataset.w,i=+el.dataset.i,sp=Math.min(240,45*Math.sqrt(Math.abs(i)/0.29));
+    const o=((off.get(id)||0)-Math.sign(i)*sp*dt)%16;off.set(id,o);el.style.strokeDashoffset=o}
+  requestAnimationFrame(tick)}
+
+/* ---------- 開始 ---------- */
+const ro=new ResizeObserver(measure);ro.observe(wrap);
+function boot(d){measure();
+  if(d&&d.parts)st=d;else{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.parts&&s.wires)st=s}catch(e){}}
+  if(!st){st=mk();PRE.start(st,W/2,H/2)}
+  clampAll();render();requestAnimationFrame(tick)}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
