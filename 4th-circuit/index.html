@@ -30,6 +30,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <linearGradient id="gMetalV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f4f6"/><stop offset=".5" stop-color="#b6bdc3"/><stop offset="1" stop-color="#5f676e"/></linearGradient>
 <linearGradient id="gCu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc58f"/><stop offset=".5" stop-color="#cf7430"/><stop offset="1" stop-color="#874312"/></linearGradient>
 <radialGradient id="gGlass" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".5" stop-color="#e2f1f5" stop-opacity=".55"/><stop offset="1" stop-color="#94bfcc" stop-opacity=".75"/></radialGradient>
+<radialGradient id="gBoom"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#fff27a"/><stop offset=".7" stop-color="#ff8a1c" stop-opacity=".7"/><stop offset="1" stop-color="#ff3c00" stop-opacity="0"/></radialGradient>
 <radialGradient id="gFire"><stop offset="0" stop-color="#ffb02e" stop-opacity=".85"/><stop offset=".5" stop-color="#ff5a14" stop-opacity=".35"/><stop offset="1" stop-color="#ff3c00" stop-opacity="0"/></radialGradient>
 <radialGradient id="gGlow"><stop offset="0" stop-color="#fffbe2"/><stop offset=".22" stop-color="#ffe66e" stop-opacity=".9"/><stop offset=".6" stop-color="#ffc21f" stop-opacity=".32"/><stop offset="1" stop-color="#ffb000" stop-opacity="0"/></radialGradient>
 </defs></svg>
@@ -118,6 +119,12 @@ header .tag{font-weight:700;font-size:15px;background:#1c1c1a;color:var(--sun);p
 .fglow{animation:fg .25s ease-in-out infinite alternate}@keyframes fg{to{opacity:.55}}
 .em{animation:em 1.4s linear infinite}@keyframes em{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),-110px);opacity:0}}
 .sm{transform-box:fill-box;transform-origin:center;animation:smk 2.6s linear infinite}@keyframes smk{from{transform:translate(0,0) scale(.5);opacity:.6}to{transform:translate(14px,-130px) scale(2.4);opacity:0}}
+.bf1{transform-box:fill-box;transform-origin:center;animation:bf1 .6s ease-out forwards}@keyframes bf1{from{transform:scale(.2);opacity:1}to{transform:scale(4.5);opacity:0}}
+.bring{transform-box:fill-box;transform-origin:center;animation:brg .75s ease-out forwards}@keyframes brg{from{transform:scale(.3);opacity:1}to{transform:scale(6);opacity:0}}
+.shard{animation:sh 1s cubic-bezier(.15,.7,.35,1) forwards}@keyframes sh{from{transform:translate(0,0) rotate(0)}70%{opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.pow{font:900 48px 'Noto Sans TC',sans-serif;fill:#ffe14d;stroke:#b3170f;stroke-width:7;paint-order:stroke;text-anchor:middle;dominant-baseline:central;transform-box:fill-box;transform-origin:center;animation:pow 1.3s ease-out forwards}@keyframes pow{0%{transform:scale(.2);opacity:0}14%{transform:scale(1.3);opacity:1}28%{transform:scale(1)}80%{opacity:1}to{opacity:0;transform:scale(1.08)}}
+.wchar{fill:none;stroke:#1a0b03;stroke-width:5;stroke-dasharray:5 9;stroke-linecap:round;opacity:.75}
+#bench.shake{animation:shk .5s linear}@keyframes shk{15%{transform:translate(-10px,5px)}30%{transform:translate(9px,-6px)}50%{transform:translate(-6px,4px)}70%{transform:translate(4px,-3px)}85%{transform:translate(-2px,1px)}}
 .benchfire{animation:bf .5s ease-in-out 4 alternate}@keyframes bf{to{box-shadow:inset 0 0 0 6px rgba(0,0,0,.14),inset 0 0 120px rgba(255,110,20,.55)}}
 .bp{font:900 30px 'Noto Sans TC',sans-serif;fill:#1c1c1a;text-anchor:middle;dominant-baseline:central}
 .bm{font:900 30px 'Noto Sans TC',sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
@@ -261,10 +268,11 @@ function solve(s){
     else if(e.k==='open')r.bulb[e.p.id]={i:0,b:0,va,vb};
     else r.wire[e.w.id]=dv*GW});
   return r}
-let burnedNow=false;const fireAt=new Map(),FIRE=6000,SMOKE=10000;
+let burnedNow=false;const fireAt=new Map(),FIRE=6000,SMOKE=10000,EXPL=1400;
 function compute(){let r=solve(st);burnedNow=false;
-  for(const p of st.parts)if(p.type==='bulb'&&!p.broken&&r.bulb[p.id].b>10){p.broken=true;burnedNow=true;fireAt.set(p.id,performance.now())}
-  if(burnedNow){setTimeout(req,FIRE+30);setTimeout(req,SMOKE+30);wrap.classList.remove('benchfire');void wrap.offsetWidth;wrap.classList.add('benchfire')}
+  let boom=false;for(const p of st.parts)if(p.type==='bulb'&&!p.broken&&r.bulb[p.id].b>10){p.broken=r.bulb[p.id].b>20?'boom':true;if(p.broken==='boom')boom=true;burnedNow=true;fireAt.set(p.id,performance.now())}
+  if(boom){svg.classList.remove('shake');void svg.getBoundingClientRect();svg.classList.add('shake')}
+  if(burnedNow){setTimeout(req,EXPL+30);setTimeout(req,FIRE+30);setTimeout(req,SMOKE+30);wrap.classList.remove('benchfire');void wrap.offsetWidth;wrap.classList.add('benchfire')}
   if(burnedNow)r=solve(st);return r}
 
 /* ---------- 畫圖 ---------- */
@@ -298,22 +306,23 @@ function bulbSVG(p,info,main,isSel){
   let th='';for(const y of[-2,5,12,19])th+=`<path d="M-15.5,${y} Q0,${y+5} 15.5,${y}" stroke="#7e868d" stroke-width="3" fill="none"/><path d="M-15,${y+2.6} Q0,${y+7.6} 15,${y+2.6}" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" fill="none"/>`;
   return `<g transform="translate(${p.x} ${p.y}) rotate(${p.rot*90})" ${main?`data-k="part" data-id="${p.id}"`:''}>
   ${i?`<circle cy="-42" r="${50+120*i}" fill="url(#gGlow)" opacity="${0.35+0.65*i}"/>`:''}
-  <path d="${GLASS}" fill="url(#gGlass)" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>
+  ${p.broken==='boom'?`<path d="M-11,-6 L-14,-15 L-8,-12 L-5,-21 L0,-13 L5,-20 L8,-11 L14,-16 L11,-6Z" fill="url(#gGlass)" stroke="#fff" stroke-opacity=".8" stroke-width="1.2"/><path d="M-11,-6 L-14,-15 L-8,-12 L-5,-21 L0,-13 L5,-20 L8,-11 L14,-16 L11,-6Z" fill="#141414" opacity=".4"/>`:`<path d="${GLASS}" fill="url(#gGlass)" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>`}
   ${i?`<path d="${GLASS}" fill="#fff1a0" opacity="${(0.25+0.75*i).toFixed(2)}"/>`:''}
-  ${p.broken?`<path d="${GLASS}" fill="#3b3f44" opacity=".45"/><ellipse cy="-58" rx="22" ry="13" fill="#141414" opacity=".55"/>`:''}
-  <path d="M-5,-6 L-8,-40 M5,-6 L8,-40" stroke="#6c5f52" stroke-width="1.6" fill="none"/>
-  <path d="${fil}" stroke="${i?'#fff8d6':'#4d4036'}" stroke-width="${i?2.6:1.8}" fill="none" stroke-linejoin="round"/>
-  <path d="M-19,-56 A21,21 0 0 1 -6,-67" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/>
+  ${p.broken===true?`<path d="${GLASS}" fill="#3b3f44" opacity=".45"/><ellipse cy="-58" rx="22" ry="13" fill="#141414" opacity=".55"/>`:''}
+  <path d="${p.broken==='boom'?'M-5,-6 L-10,-22 M5,-6 L11,-19':'M-5,-6 L-8,-40 M5,-6 L8,-40'}" stroke="#6c5f52" stroke-width="1.6" fill="none"/>
+  ${p.broken==='boom'?'':`<path d="${fil}" stroke="${i?'#fff8d6':'#4d4036'}" stroke-width="${i?2.6:1.8}" fill="none" stroke-linejoin="round"/>
+  <path d="M-19,-56 A21,21 0 0 1 -6,-67" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/>`}
   <rect x="-15" y="-6" width="30" height="30" rx="3" fill="url(#gMetal)"/>${th}
   <rect x="-10" y="24" width="20" height="7" rx="2" fill="#24272a"/>
   <path d="M-6.5,30.5 Q0,42 6.5,30.5 Z" fill="url(#gMetal)" stroke="#5f676e" stroke-width="1"/>
   ${isSel?'<rect x="-42" y="-82" width="84" height="130" rx="14" class="selb"/>':''}
   </g>`}
+const BRK=p=>p.broken==='boom'?'爆炸了':'燒壞了';
 const LV=b=>b<0.03?'不亮':b<0.45?'微亮':b<1.7?'亮':b<5?'很亮':'超亮';
 const fmt=b=>b<0.03?'0':b<0.75?String(Math.round(b*20)/20):String(Math.round(b*2)/2);
 function bulbLabel(p,info,n){
   const g=rotp(0,-42,p.rot),x=p.x+g.x+34,y=p.y+g.y-36;
-  return `<g transform="translate(${x} ${y})" pointer-events="none"><circle r="12" fill="#fff" stroke="#1c1c1a" stroke-width="2"/><text class="num">${n}</text><text x="18" class="lvl">${p.broken?'燒壞了':LV(info.b)}</text></g>`}
+  return `<g transform="translate(${x} ${y})" pointer-events="none"><circle r="12" fill="#fff" stroke="#1c1c1a" stroke-width="2"/><text class="num">${n}</text><text x="18" class="lvl">${p.broken?BRK(p):LV(info.b)}</text></g>`}
 const WC={red:['#e3262c','#8c1015','#ff9ea1'],black:['#2b2d30','#030303','#9aa0a6']};
 function wireSVG(w,i,o){
   const d=smooth(w.pts),c=WC[w.color],isSel=o.sel&&o.sel.k==='wire'&&o.sel.id===w.id;
@@ -337,6 +346,23 @@ function fireSVG(p,age){const g=rotp(0,-42,p.rot),on=age<FIRE;
   <path class="fl" style="animation-duration:.26s;animation-delay:-.1s" d="M0,24 C-13,19 -15,2 -5,-13 C-4,-4 2,-6 3,-28 C10,-11 15,-4 10,8 C15,8 13,21 0,24Z" fill="#ffe680"/>`;
     for(let k=0;k<7;k++)s+=`<circle cx="${k*7-21}" cy="-20" r="2.6" fill="#ffd04a" class="em" style="--dx:${(k%3-1)*22}px;animation-delay:${-k*.2}s"/>`}
   return s+'</g>'}
+const FL=(k,sc)=>`<g transform="scale(${sc})"><path class="fl" style="animation-duration:.42s;animation-delay:${-k*.13}s" d="M0,28 C-36,20 -40,-22 -15,-54 C-17,-31 -4,-29 2,-82 C15,-46 40,-38 27,-6 C38,-17 42,13 0,28Z" fill="#ff4d12"/><path class="fl" style="animation-duration:.33s;animation-delay:${-k*.17-.2}s" d="M0,26 C-23,19 -27,-8 -10,-31 C-10,-15 0,-15 4,-52 C13,-27 27,-21 19,0 C25,-4 25,17 0,26Z" fill="#ff9d1c"/><path class="fl" style="animation-duration:.26s;animation-delay:${-k*.11}s" d="M0,24 C-13,19 -15,2 -5,-13 C-4,-4 2,-6 3,-28 C10,-11 15,-4 10,8 C15,8 13,21 0,24Z" fill="#ffe680"/></g>`;
+function bez(p){const s=[];if(p.length<3){const a=p[0],b=p[p.length-1];return[[a,a,b,b]]}
+  for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;s.push([b,{x:b.x+(c.x-a.x)/6,y:b.y+(c.y-a.y)/6},{x:c.x-(e.x-b.x)/6,y:c.y-(e.y-b.y)/6},c])}return s}
+function along(p,step){const q=[];for(const[a,b,c,d]of bez(p))for(let k=0;k<=24;k++){const t=k/24,u=1-t;q.push({x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*c.x+t*t*t*d.x,y:u*u*u*a.y+3*u*u*t*b.y+3*u*t*t*c.y+t*t*t*d.y})}
+  const res=[];let acc=step*.6;for(let i=1;i<q.length;i++){acc+=dist(q[i],q[i-1]);if(acc>=step){res.push(q[i]);acc=0}}return res}
+function wireFire(w){let s=`<path d="${smooth(w.pts)}" class="wchar" pointer-events="none"/><g pointer-events="none">`;
+  along(w.pts,42).forEach((p,k)=>{s+=`<g transform="translate(${p.x} ${p.y+6})">${k%2?'':`<circle cx="4" cy="-30" r="10" fill="#55595e" class="sm" style="animation-delay:${-k*.4}s"/>`}<circle r="${26}" fill="url(#gFire)" class="fglow"/>${FL(k,.38+(k%3)*.07)}</g>`});
+  return s+'</g>'}
+function boomSVG(p,age){const g=rotp(0,-42,p.rot),d=`animation-delay:${-age}ms`;
+  let s=`<g transform="translate(${p.x+g.x} ${p.y+g.y})" pointer-events="none">`;
+  for(let k=0;k<5;k++)s+=`<circle cx="${k%2?10:-10}" cy="-24" r="14" fill="#55595e" class="sm" style="animation-delay:${-k*.52}s"/>`;
+  if(age<EXPL){s+=`<circle r="40" fill="url(#gBoom)" class="bf1" style="${d}"/><circle r="30" fill="none" stroke="#fff" stroke-width="6" class="bring" style="${d}"/><circle r="24" fill="none" stroke="#ffd04a" stroke-width="4" class="bring" style="animation-delay:${80-age}ms"/>`;
+    for(let k=0;k<14;k++){const a=(k*25.7+(k%3)*9)*Math.PI/180,L=110+(k%4)*38;
+      s+=k%3===2?`<circle r="3.2" fill="#ffd04a" class="shard" style="--dx:${(Math.cos(a)*L*1.2).toFixed(1)}px;--dy:${(Math.sin(a)*L*1.2).toFixed(1)}px;--r:0deg;${d}"/>`
+        :`<polygon points="0,-8 7,5 -6,6" fill="#e4f5fb" stroke="#fff" stroke-width="1" opacity=".95" class="shard" style="--dx:${(Math.cos(a)*L).toFixed(1)}px;--dy:${(Math.sin(a)*L).toFixed(1)}px;--r:${(k%2?1:-1)*(240+k*25)}deg;${d}"/>`}
+    s+=`<text y="-78" class="pow" style="${d}">砰！</text>`}
+  return s+'</g>'}
 function scene(s,r,o){
   let out='';
   for(const p of s.parts)out+=shadowSVG(p);
@@ -346,7 +372,8 @@ function scene(s,r,o){
     for(const p of s.parts)for(const d of TERMS[p.type]){const q=tpos(p,d.t);out+=`<circle cx="${q.x}" cy="${q.y}" r="7" class="tr" pointer-events="none"/>`}}
   for(const w of s.wires)out+=`<path d="${smooth(w.pts)}" class="wsh" transform="translate(3 6)"/>`;
   for(const w of s.wires)out+=wireSVG(w,r.wire[w.id]||0,o);
-  if(o.main){const now=performance.now();for(const p of s.parts){const t=fireAt.get(p.id);if(t!==undefined&&p.broken&&now-t<SMOKE)out+=fireSVG(p,now-t)}}
+  if(o.main)for(const w of s.wires)if(Math.abs(r.wire[w.id]||0)>4)out+=wireFire(w);
+  if(o.main){const now=performance.now();for(const p of s.parts){const t=fireAt.get(p.id);if(t!==undefined&&p.broken&&now-t<SMOKE)out+=p.broken==='boom'?boomSVG(p,now-t):fireSVG(p,now-t)}}
   if(o.snap)out+=`<circle cx="${o.snap.x}" cy="${o.snap.y}" r="15" class="snap" pointer-events="none"/>${o.snap.lab?`<text x="${o.snap.x}" y="${o.snap.y-28}" class="tlab">${o.snap.lab}</text>`:''}`;
   return out}
 
@@ -390,22 +417,23 @@ function status(r){
   const shortB=bats.filter(p=>Math.abs(r.bat[p.id].i)>4),lit=bulbs.filter(p=>!p.broken&&r.bulb[p.id].b>0.03),broken=bulbs.filter(p=>p.broken);
   const actB=bats.filter(p=>Math.abs(r.bat[p.id].i)>0.02),rev=actB.some(p=>r.bat[p.id].i<-0.02);
   let state,msg;
-  if(shortB.length){state='short';msg='短路了！有電線直接把電池的正極和負極接在一起，電流不經過燈泡，所以燈泡不亮。真實的電池會變得很燙，請馬上拆掉那條電線。'}
+  if(shortB.length){state='short';msg='短路了！有電線直接把電池的正極和負極接在一起，電流不經過燈泡，所以燈泡不亮。電流太大，電線燒起來了，電池也會變得很燙。請馬上拆掉著火的電線。'}
   else if(lit.length){state='ok';msg='通路！電流從電池的正極出發，經過燈泡，再流回負極，燈泡就亮了。';const un=bulbs.length-lit.length-broken.length;if(un>0)msg+=` 有 ${un} 個燈泡沒有接進通路，所以不亮。`}
   else{state='open';msg=!bats.length?'桌上還沒有電池。按「三號電池」旁邊的＋，拿一顆出來吧！':!bulbs.length?'桌上還沒有燈泡。按「燈泡」旁邊的＋，拿一個出來吧！':'還是斷路。燈泡的「螺紋」和「底部」要各接一條電線，分別連到電池的正極和負極，繞成一個圈，燈泡才會亮。';
-    if(broken.length&&broken.length===bulbs.length)msg='燈泡燒壞了！電池太多、電壓太高，燈絲燒斷，電路變成斷路，電流流不過去。';
+    if(broken.length&&broken.length===bulbs.length)msg=broken.some(p=>p.broken==='boom')?'燈泡爆炸了！電池太多、電壓太高，燈泡承受不了而爆裂，電路變成斷路，電流流不過去。':'燈泡燒壞了！電池太多、電壓太高，燈絲燒斷，電路變成斷路，電流流不過去。';
     else if(bats.length>1&&bulbs.length)msg+=' 也檢查看看：電池有沒有正負極接反、互相抵消？'}
   if(rev&&state!=='short')msg+=' 注意：有電池的正負極接反了。';
-  if(lit.some(p=>r.bulb[p.id].b>6))msg+=' 燈泡太亮了，再加電池可能會燒壞！';
+  if(lit.some(p=>r.bulb[p.id].b>6))msg+=' 燈泡太亮了，再加電池可能會燒壞，甚至爆炸！';
   const chip=$('#chip');chip.className='chip '+state;chip.textContent={ok:'通路',open:'斷路',short:'短路'}[state];
   $('#msg').textContent=msg;
   $('#kb').textContent=state==='short'?'短路中':kind(actB.map(p=>r.bat[p.id]),'顆電池');
   $('#kl').textContent=kind(lit.map(p=>r.bulb[p.id]),'個燈泡');
   const mx=Math.max(4,...bulbs.map(p=>r.bulb[p.id].b));
   $('#bars').innerHTML=bulbs.map((p,k)=>{const b=p.broken?0:r.bulb[p.id].b;
-    return `<div class="bar"><span class="bn">${k+1}</span><div class="bt"><i style="width:${Math.min(100,b/mx*100)}%"></i><u style="left:${100/mx}%"></u></div><span class="bv">${p.broken?'燒壞了':LV(b)} <small>×${fmt(b)}</small></span></div>`}).join('')||'<p class="empty">桌上還沒有燈泡。</p>';
+    return `<div class="bar"><span class="bn">${k+1}</span><div class="bt"><i style="width:${Math.min(100,b/mx*100)}%"></i><u style="left:${100/mx}%"></u></div><span class="bv">${p.broken?BRK(p):LV(b)} <small>×${fmt(b)}</small></span></div>`}).join('')||'<p class="empty">桌上還沒有燈泡。</p>';
   const al=$('#alarm');
-  if(state==='short'){al.hidden=false;al.className='alarm';$('#alT').textContent='短路警告！';$('#alD').textContent='電池的正極和負極被電線直接接在一起了，電池會發燙。請拆掉閃爍的電線。'}
+  if(state==='short'){al.hidden=false;al.className='alarm';$('#alT').textContent='短路警告！電線燒起來了！';$('#alD').textContent='電池的正極和負極被電線直接接在一起，電流太大，電線發燙燃燒。請馬上拆掉著火的電線。'}
+  else if(broken.some(p=>p.broken==='boom'&&performance.now()-fireAt.get(p.id)<FIRE)){al.hidden=false;al.className='alarm low';$('#alT').textContent='燈泡爆炸了！';$('#alD').textContent='電壓太高（電池太多），燈泡承受不了而爆裂，玻璃碎片四處飛散。真實實驗千萬不要這樣做，請老師幫忙處理。'}
   else if(broken.some(p=>fireAt.has(p.id)&&performance.now()-fireAt.get(p.id)<FIRE)){al.hidden=false;al.className='alarm';al.className='alarm low';$('#alT').textContent='燈泡燒壞起火了！';$('#alD').textContent='電池太多、電壓太高，燈絲過熱燒斷並冒出火焰。真實實驗中要立刻拔掉電線、遠離燈泡，並請老師幫忙。'}
   else if(broken.length){al.hidden=false;al.className='alarm warn low';$('#alT').textContent='燈泡燒壞了！';$('#alD').textContent='電池太多、電壓太高，燈絲斷掉了。點選燈泡，再按「換新燈泡」。'}
   else al.hidden=true;
