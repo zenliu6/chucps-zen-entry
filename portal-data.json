@@ -3,15 +3,30 @@
   "cats": [
     "自然3年級",
     "自然4年級",
+    "資訊6年級",
     "天文",
     "工具"
   ],
   "items": [
-     {
+    {
       "title": "3年級上學期-認識動物",
       "url": "https://zenliu6.github.io/chucps-zen-entry/3rd-animal/",
       "desc": "3年級上學期認識動物-動物闖關樂園",
       "icon": "🐒",
+      "cat": "自然3年級"
+    },
+    {
+      "title": "3年級上學期-動物猜猜看",
+      "url": "https://zenliu6.github.io/chucps-zen-entry/3rd-animal-guess/",
+      "desc": "國小3年級・用二分法提問・全班猜動物",
+      "icon": "🔍",
+      "cat": "自然3年級"
+    },
+    {
+      "title": "3年級上學期-臺灣動物保育大挑戰",
+      "url": "https://zenliu6.github.io/chucps-zen-entry/3rd-animal-conservation/",
+      "desc": "國小3年級・特有種・保育類動物（進階版）",
+      "icon": "🐻",
       "cat": "自然3年級"
     },
     {
@@ -21,19 +36,26 @@
       "icon": "🔦",
       "cat": "自然4年級"
     },
-        {
+    {
       "title": "4年級上學期-光和能源",
       "url": "https://zenliu6.github.io/chucps-zen-entry/4th-light/",
       "desc": "國小4年級・光和能源・節能減碳",
       "icon": "💡",
       "cat": "自然4年級"
     },
-   {
+    {
       "title": "4年級上學期-電路實驗室",
       "url": "https://zenliu6.github.io/chucps-zen-entry/4th-circuit/",
       "desc": "國小4年級・電路好好玩・串聯與並聯",
       "icon": "🔌",
       "cat": "自然4年級"
+    },
+    {
+      "title": "6年級-資安守護隊",
+      "url": "https://zenliu6.github.io/chucps-zen-entry/6th-cybersecurity/",
+      "desc": "國小6年級・密碼・防詐騙・個資保護",
+      "icon": "🛡️",
+      "cat": "資訊6年級"
     },
     {
       "title": "探索太陽系",
