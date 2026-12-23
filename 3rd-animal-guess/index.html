@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>動物猜猜看：二分法</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+/* VOICE: 熱鬧、親切，像自然課教室黑板旁的遊戲板，給三年級孩子看得懂的大字
+   IDEA: 一張蓋住的「謎底卡」+ 一面動物卡牆，每問一題就把不符合的動物翻灰，二分法看得見
+   PICTURE: 大大的問號謎底卡（揭曉時翻成動物）與整面動物卡片牆
+   COLOUR and TYPE: 森林綠為主、向日葵黃輔助、珊瑚紅點綴；Noto Sans TC 900 / 400
+   LAYOUT: 頂部綠色帶標題與老師按鈕；左欄謎底卡+提問+紀錄，右欄動物牆；窄螢幕上下堆疊 */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf8ef,#0f2219);--ink:light-dark(#1b2a22,#f1efe4);--mut:light-dark(#5d6b62,#a9b8ad);
+--card:light-dark(#ffffff,#183126);--line:light-dark(#e3dccb,#2b4a3b);
+--g:light-dark(#1d6b45,#2f9464);--gd:#164f34;--y:#ffc93c;--c:light-dark(#e2533f,#ff7a66);
+--yes:light-dark(#1d7a4c,#5fd39a);--no:light-dark(#c2402f,#ff8a78);--both:light-dark(#9a6a00,#ffd36b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Noto Sans TC","Microsoft JhengHei","PingFang TC","Heiti TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 16px;font-weight:700}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--y);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.top{background:var(--gd);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.top h1{margin:0;font-size:clamp(24px,4vw,36px);font-weight:900;line-height:1.1;margin-inline-end:auto;text-wrap:balance}
+.top h1 small{display:block;font-size:15px;font-weight:400;opacity:.85;margin-top:4px}
+.tb{background:rgba(255,255,255,.14);color:#fff}
+.tb.hot{background:var(--y);color:#2a1e00}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.game{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;align-items:start}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px}
+.mys{position:relative;border-radius:22px;background:var(--g);color:#fff;padding:22px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;overflow:hidden;box-shadow:0 10px 0 var(--gd)}
+.mys::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.18),transparent 45%);pointer-events:none}
+.q{width:clamp(96px,16vw,140px);aspect-ratio:3/4;border-radius:16px;background:var(--y);color:var(--gd);display:grid;place-items:center;font-size:clamp(64px,10vw,96px);font-weight:900;box-shadow:inset 0 -8px 0 rgba(0,0,0,.12),0 6px 14px rgba(0,0,0,.25);animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-2deg)}}
+@media(prefers-reduced-motion:reduce){.q{animation:none}}
+.mys h2{margin:0 0 4px;font-size:24px;line-height:1.2}
+.big{font-size:clamp(40px,7vw,56px);font-weight:900;line-height:1}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.25)}
+.dots i.on{background:var(--y)}
+.ask{margin-top:22px}
+.ask form{display:flex;gap:8px}
+.ask input{flex:1;font-size:20px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);min-height:52px}
+.go{background:var(--c);color:#fff;font-size:19px;padding-inline:22px}
+.msg{min-height:1.5em;margin:8px 2px 0;color:var(--mut);font-size:15px}
+.msg.err{color:var(--no)}
+.hints{margin-top:10px}
+.hints.side{margin-top:0}.hc{display:contents}.hints.side .hgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;align-items:start}.hints.side .hc{display:block}.hints.side .hg{break-inside:avoid;padding-bottom:6px}.hints.side .hg h3{margin-top:4px}
+.hints.side .chip{font-size:20px;min-height:42px;padding:1px 12px;font-weight:700;line-height:1.3}.hints.side .chips{gap:5px}.hints.side .chips{gap:5px}.hints.side .hg h3{margin:4px 0 4px}
+.hints h3{font-size:18px;color:var(--mut);margin:14px 0 6px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:transparent;border:2px solid var(--line);border-radius:999px;font-weight:700;font-size:21px;min-height:48px;padding:4px 16px}
+.chip:hover{border-color:var(--g)}
+.wrap{max-width:1840px;min-height:calc(100vh - 84px);display:flex;flex-direction:column;gap:16px;padding-top:16px;padding-bottom:16px}
+.toprow{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:16px;align-items:stretch}
+.hist{padding:12px 16px}
+.toprow .mys{padding:16px 20px;gap:16px;box-shadow:0 6px 0 var(--gd)}.toprow .q{width:96px;font-size:66px}.toprow .big{font-size:48px}
+.hist .log li{padding:6px 10px}.hist .log .t{font-size:19px}
+.wrap{gap:12px!important;padding-top:12px!important}
+.hist h2{margin:0 0 8px;font-size:18px;color:var(--mut)}
+.bottom{margin-top:auto;padding:14px 18px}
+.askbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.askbar form{flex:1 1 520px;display:flex;gap:8px}
+.askbar input{flex:1;font-size:24px;padding:10px 16px;border-radius:14px;border:3px solid var(--line);background:var(--bg);min-height:58px}
+.askbar .go{font-size:22px;min-height:58px;padding-inline:28px}
+.askbar .sec{min-height:52px;font-size:18px}
+@media(max-width:900px){.toprow{grid-template-columns:minmax(0,1fr)}.hints.side .hgs{grid-template-columns:minmax(0,1fr)!important}}
+.log{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:8px 12px}
+.log li:last-child{border-color:var(--y);box-shadow:0 0 0 2px var(--y)}
+.log .n{font-weight:900;color:var(--mut);font-size:15px;white-space:nowrap}
+.log .t{font-weight:700;font-size:20px;line-height:1.3}
+.log .m{grid-column:1/-1;font-size:15px;font-weight:700;color:var(--both);line-height:1.4}
+.pbox .pm{font-size:clamp(22px,3vw,34px);font-weight:700;color:var(--both);margin-top:20px;line-height:1.4;text-wrap:balance}
+.pbox .pm:empty{display:none}
+.bd{font-weight:900;font-size:22px;padding:2px 14px;border-radius:999px;white-space:nowrap;color:#fff}
+.pop{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:16px;background:rgba(10,25,18,.75);cursor:pointer}
+.pop.show{display:grid}
+.pbox{background:var(--card);border-radius:32px;width:min(1000px,100%);padding:clamp(24px,5vw,56px);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .35s ease-out}
+.pbox .pn{font-size:clamp(20px,3vw,30px);font-weight:700;color:var(--mut)}
+.pbox .pq{font-size:clamp(34px,6vw,68px);font-weight:900;line-height:1.2;margin:8px 0 24px;text-wrap:balance}
+.pbox .pa{display:inline-grid;place-items:center;min-width:min(60vw,420px);padding:clamp(12px,2vw,24px) clamp(24px,4vw,56px);border-radius:999px;font-size:clamp(72px,14vw,160px);font-weight:900;line-height:1.1;color:#fff}
+.pbox .pa.y{background:var(--yes)}.pbox .pa.n{background:var(--no)}
+.pbox .ph{margin-top:24px;font-size:18px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){.pbox{animation:none}}
+.dlg.gd{max-width:1120px}
+.gd h2{font-size:clamp(28px,4vw,44px)}
+.glog{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin-top:12px}
+.glog li:last-child{box-shadow:none;border-color:var(--line)}
+.lives{display:flex;align-items:center;gap:8px;font-weight:700;margin:18px 0 10px;font-size:22px}
+.lives i{width:26px;height:26px;border-radius:50%;background:var(--c)}.lives i.off{background:var(--line)}
+.gform{display:flex;flex-wrap:wrap;gap:10px}
+.gform input{flex:1 1 260px;font-size:28px;padding:10px 18px;border-radius:16px;border:3px solid var(--line);background:var(--bg);min-height:64px}
+.gform button{font-size:22px;min-height:64px;padding-inline:26px}
+.hintb{background:var(--y);color:#2a1e00}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.pick button{background:var(--bg);border:3px solid var(--line);border-radius:18px;padding:10px;display:grid;justify-items:center;gap:2px;font-size:24px}
+.pick .e{font-size:56px;line-height:1.2}.pick .ch{width:66px;height:66px;font-size:34px!important;margin:4px auto}
+.pick button.bad{opacity:.35;border-color:var(--no);text-decoration:line-through}
+.pick button.good{border-color:var(--yes);box-shadow:0 0 0 5px var(--yes)}
+.pick button:disabled{cursor:default}
+.gres{font-size:clamp(30px,5vw,52px);font-weight:900;text-align:center;margin:16px 0 0;min-height:1.2em;line-height:1.2}
+.gres.y{color:var(--yes)}.gres.n{color:var(--no)}
+.gres:not(.y):not(.n){font-size:24px;font-weight:700;color:var(--mut)}
+.bd.y{background:var(--yes)}.bd.n{background:var(--no)}.bd.b{background:var(--both)}
+:root .bd{color:light-dark(#fff,#10241a)}
+.empty{color:var(--mut);text-align:center;padding:16px;border:2px dashed var(--line);border-radius:16px;margin-top:18px}
+.bh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+.bh h2{margin:0;font-size:22px}
+.bh span{color:var(--mut);font-size:15px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.ch{display:grid!important;place-items:center;width:44px;height:44px;margin:0 auto 2px;border-radius:50%;background:var(--y);color:var(--gd);font-size:24px!important;font-weight:900;line-height:1}
+.chb{display:grid;place-items:center;gap:10px;padding:16px;font-size:clamp(44px,9vw,80px);font-weight:900;color:var(--gd);line-height:1.1;text-align:center}
+.chb small{font-size:15px;font-weight:400}
+.ac{position:relative;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px 4px 6px;text-align:center;transition:opacity .4s,filter .4s,transform .4s}
+.ac .e{font-size:32px;line-height:1.3;display:block}
+.ac .nm{font-size:14px!important}
+.ac .nm{font-size:15px;font-weight:700}
+.ac.out{opacity:.28;filter:grayscale(1);transform:scale(.94)}
+.ac .x{position:absolute;top:2px;right:4px;font-size:11px;color:var(--no);font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sec{background:transparent;border:2px solid var(--line)}
+.ov{position:fixed;inset:0;background:rgba(10,25,18,.6);display:none;place-items:center;padding:16px;z-index:9;overflow:auto}
+.ov.show{display:grid}
+.dlg{background:var(--card);border-radius:26px;max-width:860px;width:100%;padding:clamp(18px,3vw,32px);box-shadow:0 20px 60px rgba(0,0,0,.4);max-height:calc(100vh - 32px);overflow:auto}
+.dlg h2{margin:0 0 6px;font-size:32px;line-height:1.1}
+.rv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
+@media(max-width:640px){.rv{grid-template-columns:minmax(0,1fr)}}
+.pic{background:var(--y);border-radius:22px;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(110px,22vw,190px);overflow:hidden;animation:pop .6s ease-out}
+.pic img{width:100%;height:100%;object-fit:cover}
+@keyframes pop{from{transform:scale(.6) rotate(-8deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pic,.cong{animation:none}}
+.cong{font-size:clamp(40px,7vw,72px);font-weight:900;line-height:1.1;color:var(--c);margin:0 0 8px;animation:pop .6s ease-out}
+.name{font-size:clamp(40px,7vw,56px);font-weight:900;line-height:1.05;margin:4px 0}
+.grp{display:inline-block;background:var(--g);color:#fff;border-radius:999px;padding:2px 12px;font-size:15px}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.facts span{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:2px 10px;font-size:15px}
+.yt{display:inline-flex;align-items:center;gap:8px;background:#e62117;color:#fff;text-decoration:none;font-weight:700;border-radius:14px;padding:10px 18px;min-height:44px}
+.up{display:inline-flex;align-items:center;min-height:44px;border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-weight:700;cursor:pointer}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+.note{font-size:14px;color:var(--mut)}
+.path{margin:14px 0 0;padding-inline-start:1.4em;font-size:15px}
+.set label.row{display:flex;align-items:center;gap:10px;margin:10px 0;min-height:44px}
+.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--g)}
+.step{display:flex;align-items:center;gap:8px}
+.step b{font-size:32px;min-width:2.2em;text-align:center}
+.pool{display:grid;gap:10px;margin-top:8px}
+.pool fieldset{border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.pool legend{font-weight:700;padding:0 6px}
+.pool .pl{display:flex;flex-wrap:wrap;gap:4px 14px}
+.pool .pl label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:15px}
+.peek{position:relative}
+.peek .pv{position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 12px;border-radius:10px;white-space:nowrap;display:none;font-size:18px}
+.peek.on .pv{display:block}
+@media(max-width:600px){.mys{grid-template-columns:minmax(0,1fr);text-align:center}.q{margin:auto}.dots{justify-content:center}.ask form{flex-wrap:wrap}.go{flex:1}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>動物猜猜看：二分法大挑戰<small>每次只能問一個「是／不是」或「有／沒有」的問題，一步一步把動物分成兩群！</small></h1>
+  <button class="tb" id="bSet" type="button">老師設定</button>
+  <span class="peek" id="peek"><button class="tb" id="bPeek" type="button">老師偷看（按住）</button><span class="pv" id="pv"></span></span>
+  <button class="tb hot" id="bReveal" type="button">謎底揭曉</button>
+</header>
+
+<div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popQ">
+  <div class="pbox">
+    <div class="pn" id="popN"></div>
+    <div class="pq" id="popQ"></div>
+    <div class="pa" id="popA"></div>
+    <div class="pm" id="popM"></div>
+    <div class="ph">點一下畫面繼續</div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="toprow">
+    <div class="mys">
+      <div class="q" aria-hidden="true">?</div>
+      <div>
+        <h2 id="round">第 1 回合</h2>
+        <div>還可以問</div>
+        <div class="big"><span id="left">10</span> <span style="font-size:22px">題</span></div>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+      </div>
+    </div>
+    <section class="panel hist" aria-label="問過的問題">
+      <h2>問過的問題</h2>
+      <ol class="log" id="log" aria-live="polite"></ol>
+      <p class="empty" id="empty" style="margin:0">還沒有人提問。想一想：哪個問題可以把動物分成差不多一樣多的兩群？</p>
+    </section>
+  </div>
+
+  <section class="panel" id="boardP">
+    <div class="bh"><h2>動物卡牆</h2><span id="cnt"></span></div>
+    <div class="wall" id="wall"></div>
+    <p class="note" style="margin:12px 0 0">每問一題，不符合答案的動物就會變灰。圖片使用表情符號；揭曉時老師可以換成自己的照片。</p>
+  </section>
+
+  <section class="panel bottom">
+    <div class="askbar">
+      <form id="f" autocomplete="off">
+        <input id="qi" placeholder="例如：牠有翅膀嗎？" aria-label="輸入你的問題">
+        <button class="go" id="bAsk" type="button">問！</button>
+      </form>
+      <div class="tools" style="margin:0">
+        <button class="sec" id="bGuess" type="button">猜答案</button>
+        <button class="sec" id="bUndo" type="button">收回上一題</button>
+        <button class="sec" id="bMore" type="button">多給一題</button>
+        <button class="sec" id="bNext" type="button">下一回合</button>
+      </div>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="hints side" id="hints"></div>
+  </section>
+</main>
+
+<div class="ov" id="ovR" role="dialog" aria-modal="true" aria-labelledby="rvT">
+  <div class="dlg">
+    <div class="rv">
+      <div class="pic" id="pic"></div>
+      <div>
+        <div class="cong" id="rvC">恭喜答對！</div>
+        <p id="rvT" style="margin:0;color:var(--mut)">謎底是……</p>
+        <div class="name" id="rvN"></div>
+        <span class="grp" id="rvG"></span>
+        <div class="facts" id="rvF"></div>
+        <p class="note" id="rvNote"></p>
+        <p class="note" id="rvSrc"></p>
+        <div class="tools">
+          <a class="yt" id="yt" href="#" target="_blank" rel="noopener">▶ 在 YouTube 看相關影片</a>
+          <label class="up">換成自己的照片<input type="file" accept="image/*" id="photo"></label>
+        </div>
+        <p class="note">影片會在新分頁開啟 YouTube 搜尋結果，請老師先挑選適合的影片再播放。</p>
+      </div>
+    </div>
+    <h3 style="margin:18px 0 0">我們的二分法路徑</h3>
+    <ol class="path" id="rvP"></ol>
+    <div class="tools" style="justify-content:flex-end">
+      <button class="sec" id="rvClose" type="button">回到遊戲</button>
+      <button class="go" id="rvNext" type="button">下一回合</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovG" role="dialog" aria-modal="true" aria-labelledby="gT">
+  <div class="dlg gd">
+    <h2 id="gT">問題問完了！牠是什麼動物？</h2>
+    <ol class="log glog" id="gLog"></ol>
+    <div class="lives">剩下機會 <span id="gLives" style="display:flex;gap:8px"></span></div>
+    <form id="gF" class="gform" autocomplete="off">
+      <input id="gI" placeholder="輸入動物名稱" aria-label="輸入你的答案">
+      <button class="go" id="gGo" type="button">送出答案</button>
+      <button type="button" class="hintb" id="gHint">提示</button>
+    </form>
+    <div class="pick" id="gPick"></div>
+    <p class="gres" id="gRes" aria-live="assertive"></p>
+    <div class="tools" style="justify-content:flex-end">
+      <button class="sec" id="gClose" type="button">回到遊戲</button>
+      <button class="go" id="gReveal" type="button">謎底揭曉</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovS" role="dialog" aria-modal="true" aria-labelledby="stT">
+  <div class="dlg set">
+    <h2 id="stT">老師設定</h2>
+    <p class="note" style="margin-top:0">設定會記在這台電腦的瀏覽器裡。按「開始新回合」會重新抽一隻動物。</p>
+    <div class="step">每回合可以問
+      <button class="sec" type="button" id="qm" aria-label="減少一題">－</button><b id="qnV">10</b>
+      <button class="sec" type="button" id="qp" aria-label="增加一題">＋</button>題</div>
+    <label class="row"><input type="checkbox" id="oBoard">顯示動物卡牆（會把不符合的動物變灰）</label>
+    <label class="row"><input type="checkbox" id="oHint">顯示提問小幫手（常用問題按鈕）</label>
+    <h3 style="margin:16px 0 0">題庫動物 <span class="note" id="pc"></span></h3>
+    <div class="tools" style="margin-top:6px"><button class="sec" type="button" id="pAll">全選</button><button class="sec" type="button" id="pNone">全不選</button></div>
+    <div class="pool" id="pool"></div>
+    <p class="msg err" id="sErr"></p>
+    <div class="tools" style="justify-content:flex-end">
+      <button class="sec" id="sClose" type="button">關閉</button>
+      <button class="go" id="sStart" type="button">開始新回合</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const GN={哺:'哺乳類',鳥:'鳥類',魚:'魚類',兩:'兩生類',爬:'爬蟲類',蟲:'昆蟲',他:'其他（沒有脊椎骨）'};
+// 名稱, 圖, 類別, 腳數, 住處(0陸 1水 2兩者), 食性, 特徵, 別名, 補充說明
+const RAW=[
+['狗','🐕','哺',4,0,'雜','fur tail swim pet jump',['小狗','狗']],
+['貓','🐈','哺',4,0,'肉','fur tail pet jump climb',['貓咪','貓']],
+['兔子','🐇','哺',4,0,'植','fur tail pet jump',['兔']],
+['羊','🐑','哺',4,0,'植','fur tail pet horn',['羊'],{horn:'有些羊有角，有些沒有'}],
+['牛','🐄','哺',4,0,'植','fur tail pet horn big stripe',['牛'],{stripe:'乳牛身上有黑白斑點，黃牛和水牛就沒有'}],
+['馬','🐎','哺',4,0,'植','fur tail pet big jump',['馬']],
+['斑馬','🦓','哺',4,0,'植','fur tail big stripe',[]],
+['老虎','🐅','哺',4,0,'肉','fur tail big stripe swim jump',['虎']],
+['獅子','🦁','哺',4,0,'肉','fur tail big',['獅']],
+['大象','🐘','哺',4,0,'植','fur tail big swim nose',['象'],{fur:'大象身上的毛又少又短，要靠近看才看得到'}],
+['長頸鹿','🦒','哺',4,0,'植','fur tail big horn stripe neck',[],{horn:'長頸鹿頭上有兩隻被皮毛包住的短角'}],
+['猴子','🐒','哺',4,0,'雜','fur tail climb jump hand',['猴','獼猴'],{legs:'猴子有兩隻手、兩隻腳，常用四肢走路和爬樹'}],
+['熊','🐻','哺',4,0,'雜','fur tail big climb swim',['熊','黑熊','台灣黑熊','臺灣黑熊']],
+['熊貓','🐼','哺',4,0,'植','fur tail big climb stripe',['貓熊'],{diet:'熊貓幾乎只吃竹子',stripe:'熊貓身上是一塊一塊的黑白色塊'}],
+['無尾熊','🐨','哺',4,0,'植','fur climb',[],{tail:'無尾熊的尾巴非常短，幾乎看不到'}],
+['松鼠','🐿️','哺',4,0,'雜','fur tail climb jump',[]],
+['老鼠','🐭','哺',4,0,'雜','fur tail climb',['鼠']],
+['蝙蝠','🦇','哺',2,0,'肉','fur wing fly tail',[],{legs:'蝙蝠的翅膀是前肢變成的，後面還有兩隻腳',diet:'很多蝙蝠吃昆蟲，也有些吃水果'}],
+['鯨魚','🐋','哺',0,1,'肉','tail swim big',['鯨'],{group:'鯨魚雖然叫「魚」，其實是哺乳類，用肺呼吸、喝媽媽的奶長大'}],
+['海豚','🐬','哺',0,1,'肉','tail swim big jump',[],{group:'海豚是哺乳類，用肺呼吸，會浮上水面換氣'}],
+['雞','🐔','鳥',2,0,'雜','wing tail pet',['雞'],{fly:'雞只能拍翅膀飛一小段，不太會飛'}],
+['鴨子','🦆','鳥',2,2,'雜','wing fly tail swim pet',['鴨'],{fly:'野鴨很會飛，家裡養的鴨子就不太會飛'}],
+['麻雀','🐦','鳥',2,0,'雜','wing fly tail jump',[]],
+['老鷹','🦅','鳥',2,0,'肉','wing fly tail',['鷹']],
+['貓頭鷹','🦉','鳥',2,0,'肉','wing fly tail',[]],
+['鸚鵡','🦜','鳥',2,0,'植','wing fly tail pet climb',[]],
+['企鵝','🐧','鳥',2,2,'肉','wing tail swim',[],{fly:'企鵝的翅膀像船槳，是用來游泳的'}],
+['紅鶴','🦩','鳥',2,2,'雜','wing fly tail neck',['火鶴'],{w:'紅鶴住在淺水的湖泊、鹹水湖和海邊溼地'}],
+['吳郭魚','🐟','魚',0,1,'雜','scale tail swim pet',[],{w:'吳郭魚是淡水魚，住在河川、湖泊和池塘，也能適應河口的半鹹水'}],
+['小丑魚','🐠','魚',0,1,'雜','scale tail swim stripe pet',[]],
+['鯊魚','🦈','魚',0,1,'肉','scale tail swim big noegg',['鯊'],{egg:'有些鯊魚生蛋，但很多鯊魚是直接生出小鯊魚',scale:'鯊魚皮膚上有很細小的鱗片，摸起來像砂紙'}],
+['青蛙','🐸','兩',4,2,'肉','swim jump',['蛙'],{tail:'青蛙小時候（蝌蚪）有尾巴，長大後尾巴就不見了'}],
+['烏龜','🐢','爬',4,2,'雜','shell scale tail swim pet',['龜'],{w:'這裡指住在池塘、河邊的淡水龜；也有一直住在陸地上的陸龜'}],
+['蛇','🐍','爬',0,0,'肉','scale tail climb',['蛇'],{egg:'大部分的蛇會生蛋，也有少數直接生小蛇'}],
+['鱷魚','🐊','爬',4,2,'肉','scale tail swim big',['鱷'],{w:'大部分鱷魚住在河流、湖泊和沼澤，灣鱷也會到海裡'}],
+['蜥蜴','🦎','爬',4,0,'肉','scale tail climb',[]],
+['螞蟻','🐜','蟲',6,0,'雜','ant',['蟻'],{wing:'平常看到的工蟻沒有翅膀，但蟻后和雄蟻有翅膀',climb:'很多螞蟻會爬樹，有些種類甚至把巢築在樹上'}],
+['蝴蝶','🦋','蟲',6,0,'植','ant wing fly stripe',['蝶']],
+['蜜蜂','🐝','蟲',6,0,'植','ant wing fly stripe pet',['蜂'],{pet:'養蜂人會養蜜蜂來採蜂蜜'}],
+['瓢蟲','🐞','蟲',6,0,'肉','ant wing fly stripe',[],{diet:'七星瓢蟲最愛吃蚜蟲，也有少數瓢蟲吃植物'}],
+['獨角仙','🪲','蟲',6,0,'植','ant wing fly horn pet',[],{diet:'獨角仙吃樹汁和水果'}],
+['蟋蟀','🦗','蟲',6,0,'雜','ant wing jump pet',[]],
+['蜘蛛','🕷️','他',8,0,'肉','climb',[],{group:'蜘蛛不是昆蟲：牠有八隻腳、沒有觸角也沒有翅膀'}],
+['章魚','🐙','他',8,1,'肉','swim',[],{legs:'章魚的八隻「腳」其實是腕足，上面有吸盤'}],
+['螃蟹','🦀','他',10,2,'雜','shell ant claw',['蟹'],{legs:'螃蟹有八隻腳，加上兩隻大螯，一共十隻',w:'大部分螃蟹住在海邊，也有住在河流、溪流的淡水蟹'}],
+['蝦子','🦐','他',10,1,'雜','shell ant tail swim pet',['蝦'],{w:'有住在海裡的蝦（如草蝦），也有住在溪流、池塘的淡水蝦'}],
+['蝸牛','🐌','他',0,0,'植','shell ant climb',[],{legs:'蝸牛沒有腳，是用身體下面的「腹足」慢慢爬'}],
+['蚯蚓','🪱','他',0,0,'植','',[],{diet:'蚯蚓吃泥土裡腐爛的落葉'}],
+// ---- 新增 ----
+['豬','🐖','哺',4,0,'雜','fur tail pet',['豬'],{fur:'豬身上有稀疏的硬毛'}],
+['狐狸','🦊','哺',4,0,'雜','fur tail jump',['狐']],
+['狼','🐺','哺',4,0,'肉','fur tail',['狼']],
+['梅花鹿','🦌','哺',4,0,'植','fur tail horn stripe jump',['鹿'],{horn:'公鹿才有角，母鹿沒有'}],
+['河馬','🦛','哺',4,2,'植','fur tail big',[],{fur:'河馬身上的毛非常少',swim:'河馬其實不太會游泳，常在水底走路'}],
+['犀牛','🦏','哺',4,0,'植','fur tail big horn',[],{fur:'犀牛身上的毛非常少'}],
+['駱駝','🐪','哺',4,0,'植','fur tail big pet',[]],
+['袋鼠','🦘','哺',4,0,'植','fur tail jump',[],{legs:'袋鼠有四隻腳：兩隻強壯的後腳用來跳，兩隻短短的前腳像手一樣可以抓東西'}],
+['刺蝟','🦔','哺',4,0,'肉','fur tail',[],{fur:'刺蝟背上的刺是變硬的毛',diet:'刺蝟主要吃昆蟲'}],
+['樹懶','🦥','哺',4,0,'植','fur climb swim',[],{tail:'樹懶的尾巴非常短'}],
+['水獺','🦦','哺',4,2,'肉','fur tail swim',[]],
+['海豹','🦭','哺',4,2,'肉','fur tail swim big',[],{legs:'海豹的四隻腳變成了鰭狀肢，在水裡用來游泳，在陸地上用肚子和前肢移動'}],
+['浣熊','🦝','哺',4,0,'雜','fur tail climb stripe',[]],
+['大猩猩','🦍','哺',4,0,'植','fur climb big hand',['猩猩'],{legs:'大猩猩有兩隻手、兩隻腳，常用四肢走路',diet:'大猩猩主要吃植物，有些也會吃螞蟻、白蟻'}],
+['花豹','🐆','哺',4,0,'肉','fur tail big climb stripe jump',['豹']],
+['驢子','🫏','哺',4,0,'植','fur tail pet',['驢']],
+['河狸','🦫','哺',4,2,'植','fur tail swim',[]],
+['倉鼠','🐹','哺',4,0,'雜','fur tail pet climb',[],{tail:'倉鼠的尾巴很短'}],
+['北極熊','🐻‍❄️','哺',4,2,'肉','fur tail big swim',['白熊']],
+['水牛','🐃','哺',4,0,'植','fur tail horn big pet swim',[],{w:'水牛住在陸地上，但很喜歡泡在水裡消暑'}],
+['山羊','🐐','哺',4,0,'植','fur tail horn pet jump climb',[]],
+['穿山甲','','哺',4,0,'肉','fur scale tail climb swim',[],{fur:'穿山甲背上覆蓋鱗片，肚子和鱗片之間有稀疏的粗毛',diet:'穿山甲吃螞蟻和白蟻'}],
+['火雞','🦃','鳥',2,0,'雜','wing tail pet',[],{fly:'家裡養的火雞很少飛'}],
+['鴿子','🕊️','鳥',2,0,'植','wing fly tail pet',['鴿']],
+['孔雀','🦚','鳥',2,0,'雜','wing fly tail stripe',[]],
+['天鵝','🦢','鳥',2,2,'植','wing fly tail swim neck',[]],
+['鵝','🪿','鳥',2,2,'植','wing tail swim pet neck',['鵝'],{fly:'家裡養的鵝不太會飛'}],
+['烏鴉','🐦‍⬛','鳥',2,0,'雜','wing fly tail',[]],
+['燕子','','鳥',2,0,'肉','wing fly tail',['燕'],{diet:'燕子在空中抓昆蟲吃'}],
+['白鷺鷥','','鳥',2,2,'肉','wing fly tail neck',['白鷺','鷺鷥']],
+['啄木鳥','','鳥',2,0,'肉','wing fly tail climb',[],{diet:'啄木鳥吃樹幹裡的蟲'}],
+['鴕鳥','','鳥',2,0,'雜','wing tail big neck',[],{fly:'鴕鳥不會飛，但跑得非常快'}],
+['河豚','🐡','魚',0,1,'肉','tail swim',[],{scale:'河豚身上沒有一般的鱗片，有些有小刺',w:'大部分河豚住在海裡，少數住在淡水'}],
+['金魚','','魚',0,1,'雜','scale tail swim pet',[]],
+['海馬','','魚',0,1,'肉','tail swim',[],{scale:'海馬沒有鱗片，身體外面是一節一節的骨板',egg:'海馬媽媽把蛋放進爸爸的育兒袋，由爸爸孵出小海馬'}],
+['水母','🪼','他',0,1,'肉','swim',[],{legs:'水母沒有腳，下面垂著的是觸手'}],
+['魷魚','🦑','他',10,1,'肉','swim',['烏賊','花枝'],{legs:'魷魚的十隻「腳」其實是腕足'}],
+['龍蝦','🦞','他',10,1,'雜','shell ant tail claw',[],{claw:'圖中這種龍蝦有大螯；臺灣常見的龍蝦（棘龍蝦）沒有大螯'}],
+['牡蠣','🦪','他',0,1,'雜','shell pet',['蚵仔','蚵'],{diet:'牡蠣過濾海水裡的小生物來吃'}],
+['海星','','他',0,1,'肉','',[],{legs:'海星沒有腳，五隻是「腕」，下面有很多小管足'}],
+['寄居蟹','','他',10,2,'雜','shell ant claw',[],{legs:'寄居蟹有五對腳（含一對螯），後面兩對比較小，藏在螺殼裡',shell:'寄居蟹背的殼是撿來的螺殼',w:'寄居蟹住在海裡或海邊的沙灘'}],
+['壁虎','','爬',4,0,'肉','scale tail climb',['守宮'],{scale:'壁虎的皮膚上大多沒有一般的鱗片，而是很細小的突起'}],
+['海龜','','爬',4,1,'雜','shell scale tail swim big',[],{legs:'海龜的四肢像船槳',egg:'海龜會爬到沙灘上生蛋'}],
+['蚊子','🦟','蟲',6,0,'雜','ant wing fly',[],{diet:'公蚊子吸花蜜，母蚊子才會吸血'}],
+['蒼蠅','🪰','蟲',6,0,'雜','ant wing fly',['蠅']],
+['蟑螂','🪳','蟲',6,0,'雜','ant wing fly',[],{fly:'蟑螂有翅膀，有些會飛，但大多用跑的'}],
+['毛毛蟲','🐛','蟲',6,0,'植','ant fur',[],{fur:'大部分毛毛蟲身上有毛，也有光滑沒有毛的',legs:'毛毛蟲有六隻真正的腳，後面還有好幾對腹足',egg:'毛毛蟲長大會變成蝴蝶或蛾，再生蛋'}],
+['蜻蜓','','蟲',6,0,'肉','ant wing fly',[],{w:'蜻蜓小時候（水蠆）住在水裡，長大後才飛到陸地上'}],
+['螳螂','','蟲',6,0,'肉','ant wing fly',[]],
+['螢火蟲','','蟲',6,0,'肉','ant wing fly',[],{diet:'螢火蟲的幼蟲吃蝸牛、蛞蝓等小動物，長大後大多只喝露水或花蜜'}],
+['蟬','','蟲',6,0,'植','ant wing fly',[],{diet:'蟬吸樹汁'}],
+['鍬形蟲','','蟲',6,0,'植','ant wing fly pet claw',[],{claw:'鍬形蟲頭上的大夾子是牠的大顎'}],
+['竹節蟲','','蟲',6,0,'植','ant climb pet',[]],
+['蠍子','🦂','他',8,0,'肉','tail claw noegg',['蠍'],{legs:'蠍子有八隻腳，前面還有兩隻大鉗子',egg:'蠍子不生蛋，是直接生出小蠍子，小蠍子會爬到媽媽背上'}],
+['蜈蚣','','他',30,0,'肉','ant',[],{legs:'蜈蚣有很多隻腳，每一節身體有一對'}],
+['蛞蝓','','他',0,0,'植','ant',['鼻涕蟲'],{shell:'蛞蝓長得像沒有殼的蝸牛'}],
+];
+const EOK={};const emojiOK=e=>{if(e in EOK)return EOK[e];let ok=true;try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d',{willReadFrequently:true});x.font='26px sans-serif';x.textBaseline='top';x.fillText(e,2,2);const d=x.getImageData(0,0,32,32).data;ok=false;for(let i=0;i<d.length;i+=4)if(d[i+3]>50&&(Math.abs(d[i]-d[i+1])>25||Math.abs(d[i+1]-d[i+2])>25)){ok=true;break}}catch(_){ok=true}return EOK[e]=ok};
+const pic=(a,cls)=>a.e&&emojiOK(a.e)?`<span class="${cls}">${a.e}</span>`:`<span class="${cls} ch">${a.n[0]}</span>`;
+const A=RAW.map(r=>{const f=new Set(r[6].split(' ').filter(Boolean));const a={n:r[0],e:r[1],g:r[2],legs:r[3],w:r[4],d:r[5],f,al:[r[0],...r[7]],note:r[8]||{}};
+ if(a.g==='鳥')f.add('feather');if(!'蟲他'.includes(a.g))f.add('bone');if(a.g==='哺')f.add('milk');else if(!f.has('noegg'))f.add('egg');return a});
+const WT={鯨魚:'s',海豚:'s',鴨子:'f',企鵝:'s',紅鶴:'fs',吳郭魚:'f',小丑魚:'s',鯊魚:'s',青蛙:'f',烏龜:'f',鱷魚:'fs',章魚:'s',螃蟹:'fs',蝦子:'fs',河馬:'f',水獺:'f',海豹:'s',河狸:'f',北極熊:'s',天鵝:'f',鵝:'f',白鷺鷥:'f',河豚:'s',金魚:'f',海馬:'s',水母:'s',魷魚:'s',龍蝦:'s',牡蠣:'s',海星:'s',寄居蟹:'s',海龜:'s'};
+A.forEach(a=>{a.wt=WT[a.n]||''});
+const OTHER=['蝌蚪','鯉魚','石虎','藍鵲','蚱蜢','蝗蟲','天牛','蛾','蚜蟲','白蟻','海葵','珊瑚','蛤蜊','黑面琵鷺','綠繡眼','麋鹿','長臂猿','紅毛猩猩','孔雀魚','鬥魚','鴨嘴獸','海獅','企鵝寶寶','恐龍'];
+
+// 特徵：[問句類型, 有的說法, 沒有的說法]
+const FT={wing:['有','牠有翅膀','牠沒有翅膀'],feather:['有','牠身上有羽毛','牠身上沒有羽毛'],fur:['有','牠身上有毛','牠身上沒有毛'],scale:['有','牠身上有鱗片','牠身上沒有鱗片'],shell:['有','牠有硬硬的殼','牠沒有殼'],tail:['有','牠有尾巴','牠沒有尾巴'],ant:['有','牠有觸角','牠沒有觸角'],horn:['有','牠有角','牠沒有角'],claw:['有','牠有大大的螯（夾子）','牠沒有螯'],hand:['有','牠有手','牠沒有手'],nose:['有','牠有長長的鼻子','牠的鼻子不長'],neck:['有','牠的脖子很長','牠的脖子不長'],stripe:['有','牠身上有條紋或斑點','牠身上沒有明顯的條紋或斑點'],bone:['有','牠有脊椎骨','牠沒有脊椎骨'],milk:['是','牠小時候喝媽媽的奶（胎生）','牠小時候不是喝奶長大的'],egg:['會','牠會生蛋（卵生）','牠不是生蛋的'],climb:['會','牠會爬樹或爬牆','牠不會爬樹'],swim:['會','牠很會游泳','牠不太會游泳'],fly:['會','牠會飛','牠不會飛'],jump:['會','牠很會跳','牠不太會跳'],pet:['是','人們會飼養牠','人們通常不會飼養牠'],big:['是','牠的身體比大人還大','牠的身體沒有大人大'],small:['是','牠的身體比大人小','牠的身體比大人還大']};
+const RULES=[[/觸角|觸鬚/,'ant'],[/翅膀|翅/,'wing'],[/羽毛/,'feather'],[/鱗/,'scale'],[/殼/,'shell'],[/[螯鉗夾]/,'claw'],[/尾/,'tail'],[/長鼻|鼻子.*長/,'nose'],[/長脖|脖子.*長|頸.*長/,'neck'],[/手/,'hand'],[/角/,'horn'],[/條紋|斑點|斑紋|花紋/,'stripe'],[/毛/,'fur'],[/骨|脊椎/,'bone'],[/奶|胎生|直接生/,'milk'],[/蛋|卵/,'egg'],[/爬/,'climb'],[/游/,'swim'],[/飛/,'fly'],[/跳/,'jump'],[/養|寵物|家禽|家畜/,'pet'],[/比.*人.*大|很大|大型|體型.*大|大隻|巨大/,'big'],[/比.*人.*小|很小|小型|體型.*小|小隻/,'small']];
+const CAT=[[/哺乳/,'哺'],[/爬蟲|爬行/,'爬'],[/兩生|兩棲/,'兩'],[/昆蟲/,'蟲'],[/魚/,'魚'],[/鳥/,'鳥']];
+const NUM={零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+const toN=s=>/^\d+$/.test(s)?+s:s.includes('十')?(NUM[s.split('十')[0]]||1)*10+(NUM[s.split('十')[1]]||0):NUM[s];
+
+function parse(raw){
+ const s=raw.replace(/[\s？?。！!，,～~、]/g,'');
+ if(!s)return{err:'請先輸入一個問題喔！'};
+ if(/幾|什麼|甚麼|哪|多少|怎麼|為什麼|誰/.test(s))return{err:'這是開放式問題。請改成可以回答「是／不是」或「有／沒有」的問題，例如「牠有四隻腳嗎？」'};
+ const s2=s.replace(/有沒有|是不是|會不會|能不能|可不可以|是否|吃不吃|住不住|大不大|長不長|小不小/g,'');
+ const neg=/沒|不/.test(s2);
+ // 1 猜動物名稱
+ let best=null;
+ for(const a of A)for(const al of a.al)if(s.includes(al)&&(!best||al.length>best.len))best={a,len:al.length};
+ for(const o of OTHER)if(s.includes(o)&&(!best||o.length>best.len))best={o,len:o.length};
+ if(best&&!/吃/.test(s))return{k:'name',name:best.a?best.a.n:best.o,a:best.a,type:'是',neg};
+ if(/爬蟲|爬行動物/.test(s))return{k:'cat',g:'爬',type:'是',neg};
+ // 1.5 顏色
+ if(/色|黑白/.test(s)){const t=s.replace(/粉紅/g,'粉').replace(/咖啡|棕|褐/g,'啡').replace(/橙/g,'橘');const cols=[...new Set(t.match(/[黑白灰啡黃橘紅綠藍粉]/g)||[])];
+  if(cols.length)return{k:'col',cols,type:/有/.test(s2)?'有':'是',neg};return{err:'看不懂是什麼顏色，請用黑、白、灰、咖啡、黃、橘、紅、綠、藍、粉紅色來問。'}}
+ // 1.6 更多特徵
+ const T2=[[/臺灣|台灣/,'tw'],[/冬眠/,'hib'],[/脫皮|蛻皮|換殼|脫殼|蛻殼/,'molt'],[/毒/,'poison'],[/刺/,'spine'],[/群/,'group'],[/節/,'seg'],[/耳/,'ear'],[/晚|夜/,'night'],[/草原/,'grass'],[/沙漠/,'desert'],[/冷|冰|極地|北極|南極|雪/,'cold']];
+ for(const[re,key]of T2)if(re.test(s))return{k:'f',key,type:FT[key][0],neg};
+ if(/山|森林|樹林|叢林|樹上/.test(s)&&!/爬/.test(s))return{k:'f',key:'forest',type:'是',neg};
+ // 2 食性
+ if(/肉食/.test(s))return{k:'diet',v:'肉',strict:1,type:'是',neg};
+ if(/草食|素食/.test(s))return{k:'diet',v:'植',strict:1,type:'是',neg};
+ if(/雜食|都吃/.test(s))return{k:'diet',v:'雜',type:'是',neg};
+ if(/吃肉|吃.*動物|吃.*蟲|吃魚|吃老鼠/.test(s))return{k:'diet',v:'肉',type:'是',neg};
+ if(/吃草|吃植物|吃葉|吃水果|吃竹|吃菜|吃花|吃蔬菜/.test(s))return{k:'diet',v:'植',type:'是',neg};
+ // 3 住的地方
+ if(/海|鹹水/.test(s))return{k:'hab',v:'s',type:'是',neg};
+ if(/淡水|河|溪|湖|池|水塘|水田/.test(s))return{k:'hab',v:'f',type:'是',neg};
+ if(/水裡|水中|水邊|水底|水下|水/.test(s)&&!/游/.test(s))return{k:'hab',v:1,type:'是',neg};
+ if(/陸地|陸上|地上|地面|土裡/.test(s)&&!/爬/.test(s))return{k:'hab',v:0,type:'是',neg};
+ // 4 腳
+ if(/腳|足|腿/.test(s)){
+  let m=s.match(/(\d+|[零一二兩三四五六七八九十]+)[隻條個只]?(腳|足|腿)/);
+  if(!m){const m2=s.match(/(?:腳|足|腿).*?(\d+|[零一二兩三四五六七八九十]+)/);if(m2)m=m2}
+  if(m){const n=toN(m[1]);if(n===undefined)return{err:'看不懂幾隻腳，請寫成「四隻腳」或「4隻腳」。'};
+   let op='=';if(/超過|多於|大於|比.*多/.test(s))op='>';else if(/以上/.test(s))op='>=';else if(/少於|小於|不到|比.*少/.test(s))op='<';else if(/以下/.test(s))op='<=';
+   return{k:'legs',n,op,type:'是',neg}}
+  if(/很多|好多|超多/.test(s))return{k:'legs',n:8,op:'>',type:'是',neg};
+  return{k:'legs',n:0,op:'>',type:'有',neg}}
+ // 5 身體特徵與能力
+ for(const[re,key]of RULES)if(re.test(s))return{k:'f',key,type:FT[key][0],neg};
+ // 6 分類
+ for(const[re,g]of CAT)if(re.test(s))return{k:'cat',g,type:'是',neg};
+ return{err:'這個問題我還沒辦法判斷。試試看用身體特徵來問，例如：腳、翅膀、毛、羽毛、鱗片、殼、住在哪裡、吃什麼。'};
+}
+// 回傳 {v:true/false/'both', fact, note}
+const MIX={
+烏龜:{w:'這種動物有些住在淡水，有些住在海水，也有住在陸地上的'},
+螃蟹:{w:'這種動物有些住在海水，有些住在淡水'},
+蝦子:{w:'這種動物有些住在海水，有些住在淡水'},
+鱷魚:{w:'這種動物大多住在淡水，也有些會到海水裡'},
+紅鶴:{w:'這種動物有些住在淡水，有些住在鹹水的地方'},
+河豚:{w:'這種動物大多住在海水，也有少數住在淡水'},
+羊:{horn:'這種動物有些有角，有些沒有角'},
+梅花鹿:{horn:'這種動物有些有角，有些沒有角'},
+鴨子:{fly:'這種動物有些會飛，有些不太會飛'},
+火雞:{fly:'這種動物有些會飛，有些不太會飛'},
+鵝:{fly:'這種動物有些會飛，有些不太會飛'},
+螞蟻:{wing:'這種動物大部分沒有翅膀，只有少數有翅膀',fly:'這種動物大部分不會飛，只有少數會飛'},
+竹節蟲:{wing:'這種動物有些有翅膀，有些沒有',fly:'這種動物有些會飛，大部分不會飛'},
+蟑螂:{fly:'這種動物有些會飛，有些不太會飛'},
+蟋蟀:{fly:'這種動物有些會飛，有些不會飛'},
+鯊魚:{egg:'這種動物有些會生蛋，有些直接生出小寶寶'},
+蛇:{egg:'這種動物大部分會生蛋，也有少數直接生出小寶寶'},
+毛毛蟲:{fur:'這種動物有些身上有毛，有些是光滑的'},
+牛:{stripe:'這種動物有些身上有斑點，有些沒有'},
+龍蝦:{claw:'這種動物有些有大螯，有些沒有'},
+瓢蟲:{diet:'這種動物大部分吃小蟲，也有少數吃植物'},
+蝙蝠:{diet:'這種動物有些吃昆蟲，有些吃水果'},
+螢火蟲:{diet:'這種動物小時候吃小動物，長大後大多只喝露水或花蜜'},
+};
+
+// ---- 更多特徵 ----
+const TAG={
+tw:'狗 貓 兔子 牛 熊 猴子 松鼠 老鼠 蝙蝠 鯨魚 海豚 雞 鴨子 麻雀 老鷹 貓頭鷹 鸚鵡 吳郭魚 小丑魚 鯊魚 青蛙 烏龜 蛇 蜥蜴 螞蟻 蝴蝶 蜜蜂 瓢蟲 獨角仙 蟋蟀 蜘蛛 章魚 螃蟹 蝦子 蝸牛 蚯蚓 豬 梅花鹿 水牛 山羊 穿山甲 火雞 鴿子 鵝 烏鴉 燕子 白鷺鷥 啄木鳥 河豚 金魚 海馬 水母 魷魚 龍蝦 牡蠣 海星 寄居蟹 壁虎 海龜 蚊子 蒼蠅 蟑螂 毛毛蟲 蜻蜓 螳螂 螢火蟲 蟬 鍬形蟲 竹節蟲 蜈蚣 蛞蝓 倉鼠',
+forest:'蠍子 熊 熊貓 猴子 松鼠 梅花鹿 穿山甲 山羊 花豹 老虎 大猩猩 樹懶 無尾熊 浣熊 狐狸 狼 刺蝟 貓頭鷹 老鷹 啄木鳥 鸚鵡 孔雀 烏鴉 蛇 蜥蜴 獨角仙 鍬形蟲 竹節蟲 螢火蟲 蟬 螳螂 蜈蚣 蝸牛 蛞蝓 蜘蛛 蝴蝶 蝙蝠 毛毛蟲 螞蟻 蜜蜂 青蛙 蚯蚓 蟋蟀 瓢蟲 蚊子',
+climb:'螞蟻 獨角仙 鍬形蟲 蟬 毛毛蟲 瓢蟲 螳螂 蟑螂 蜈蚣',
+grass:'斑馬 獅子 長頸鹿 大象 犀牛 袋鼠 鴕鳥 兔子 花豹 狐狸 狼 蟋蟀 螳螂 梅花鹿',
+desert:'駱駝 蠍子',
+cold:'北極熊 企鵝 海豹',
+night:'貓頭鷹 蝙蝠 刺蝟 浣熊 老鼠 倉鼠 螢火蟲 蟑螂 壁虎 穿山甲 蝸牛 蛞蝓 蜈蚣 蠍子 獨角仙 鍬形蟲 竹節蟲 河馬 無尾熊 狐狸 蟋蟀 青蛙 河狸 水獺',
+hib:'刺蝟 蛇 青蛙 烏龜 蜥蜴 蝸牛',
+poison:'蜜蜂 蜘蛛 蠍子 蜈蚣 河豚 水母',
+spine:'刺蝟 河豚 海星',
+group:'螞蟻 蜜蜂 獅子 斑馬 大象 猴子 狼 海豚 企鵝 紅鶴 麻雀 鴿子 白鷺鷥 鴨子 鵝 羊 牛 馬 山羊 水牛 梅花鹿 長頸鹿 大猩猩 駱駝 袋鼠 鸚鵡 雞 烏鴉 燕子 蝙蝠 小丑魚 魷魚 河馬 火雞 天鵝 鴕鳥',
+seg:'蜈蚣 蚯蚓 蝦子 龍蝦 蠍子',
+molt:'蛇 蜥蜴 壁虎 螃蟹 蝦子 龍蝦 寄居蟹 蜘蛛 蠍子 蜈蚣 毛毛蟲',
+};
+const TMIX=[
+['tw','羊 馬 鴕鳥 孔雀 水獺 刺蝟 蠍子','這種動物在臺灣很少見，只有少數地方看得到'],
+['desert','蜥蜴 蛇 蠍子 鴕鳥','這種動物有些住在沙漠，有些住在別的地方'],
+['cold','企鵝','這種動物大多住在很冷的地方，也有些住在比較溫暖的地方'],
+['cold','海豹','這種動物大多住在很冷的海裡，也有些住在比較溫暖的海裡'],
+['hib','蝙蝠','這種動物有些會冬眠，有些不會'],
+['night','樹懶','這種動物有些晚上活動，有些白天晚上都會活動'],
+['fur','大象 河馬 犀牛','這種動物身上的毛很少、很短'],
+['fur','蜜蜂','這種動物身上有細細的絨毛'],
+['scale','蝴蝶','這種動物身上有很細小的鱗片，要用放大鏡才看得清楚'],
+['big','花豹 袋鼠','這種動物的體型和大人差不多'],
+['small','花豹 袋鼠','這種動物的體型和大人差不多'],
+['big','鯊魚','這種動物有些比大人大，有些比較小'],
+['small','鯊魚','這種動物有些比大人大，有些比較小'],
+['spine','河豚','這種動物有些身上有刺，有些沒有'],
+['cold','鯨魚','這種動物有些住在很冷的海裡，有些住在溫暖的海裡'],
+['night','獅子 老虎 花豹 蛇 蚊子 貓','這種動物白天和晚上都可能出來活動'],
+['hib','熊 北極熊 松鼠 倉鼠 瓢蟲','這種動物有些會冬眠，有些不會'],
+['poison','蛇 毛毛蟲 章魚 螞蟻 青蛙','這種動物有些有毒，有些沒有毒'],
+['group','狗 鯨魚','這種動物有些成群生活，有些單獨生活'],
+['molt','蝴蝶 獨角仙 鍬形蟲 瓢蟲 螢火蟲 蜜蜂 螞蟻 蚊子 蒼蠅 蟑螂 蟬 螳螂 蟋蟀 竹節蟲 蜻蜓','這種動物小時候會脫皮長大，長大以後就不會脫皮了'],
+];
+const COLN={黑:'黑色',白:'白色',灰:'灰色',啡:'咖啡色',黃:'黃色',橘:'橘色',紅:'紅色',綠:'綠色',藍:'藍色',粉:'粉紅色'};
+const COL={羊:'白',斑馬:'黑白',老虎:'橘黑白',獅子:'黃啡',大象:'灰',長頸鹿:'黃啡',猴子:'啡灰',熊貓:'黑白',無尾熊:'灰白',松鼠:'啡灰',蝙蝠:'黑啡',海豚:'灰白',麻雀:'啡黑白',老鷹:'啡白',企鵝:'黑白',紅鶴:'粉紅',吳郭魚:'灰啡',小丑魚:'橘白黑',鯊魚:'灰白',烏龜:'綠啡',鱷魚:'綠啡灰',蜜蜂:'黃黑',瓢蟲:'紅黑',獨角仙:'黑啡',蟋蟀:'黑啡',蝸牛:'啡黃白',蚯蚓:'粉啡紅',狐狸:'橘白',狼:'灰白',梅花鹿:'啡白',河馬:'灰粉',犀牛:'灰',駱駝:'啡黃',袋鼠:'啡灰',刺蝟:'啡白',樹懶:'啡灰',水獺:'啡',海豹:'灰啡',浣熊:'灰黑白',大猩猩:'黑灰',花豹:'黃黑',驢子:'灰啡',河狸:'啡',北極熊:'白',水牛:'黑灰',穿山甲:'啡',孔雀:'藍綠啡',天鵝:'白',鵝:'白',烏鴉:'黑',燕子:'黑藍白紅',白鷺鷥:'白',鴕鳥:'黑白灰啡',牡蠣:'灰白',壁虎:'灰啡',海龜:'綠啡',蚊子:'黑灰',蒼蠅:'黑灰',蟑螂:'啡黑',螳螂:'綠啡',鍬形蟲:'黑啡',竹節蟲:'綠啡',蛞蝓:'啡灰'};
+A.forEach(a=>{for(const k in TAG)if(TAG[k].split(' ').includes(a.n))a.f.add(k);
+ if(a.g==='蟲')a.f.add('seg');if(a.g==='哺'&&!['鯨魚','海豚','海豹','樹懶','穿山甲'].includes(a.n))a.f.add('ear');
+ a.col=COL[a.n]||'';if(!a.col)(MIX[a.n]=MIX[a.n]||{}).color='這種動物有很多種不同的顏色'});
+TMIX.forEach(([k,ns,note])=>ns.split(' ').forEach(n=>{(MIX[n]=MIX[n]||{})[k]=note}));
+// ---- 依資料來源查證後的修正 ----
+const FIX_ADD={紅鶴:'swim',孔雀:'group',吳郭魚:'group',鱷魚:'night',金魚:'group',蒼蠅:'climb',蟑螂:'group',螳螂:'pet',龍蝦:'swim',寄居蟹:'pet',蛞蝓:'climb',河豚:'spine',兔子:'group',馬:'grass',獅子:'climb',大象:'forest',老鼠:'swim jump group pet',豬:'group',狐狸:'swim',狼:'night',驢子:'desert',袋鼠:'swim',浣熊:'swim',河狸:'group',水牛:'night',猴子:'swim'};
+const FIX_DEL={壁虎:'scale',海馬:'swim',魷魚:'group'};
+const FIX_DIET={刺蝟:'雜',河豚:'雜',蛞蝓:'雜'};
+const FIX_WT={水獺:'fs',鴨子:'fs',白鷺鷥:'fs'};
+const FIX_MIX=[
+['horn','牛','這種動物有些有角，有些沒有角'],
+['tail','蝙蝠','這種動物有些有尾巴，有些沒有'],
+['group','蝙蝠','這種動物有些成群生活，有些單獨生活'],
+['fur','豬 水牛','這種動物身上的毛很稀疏'],
+['night','狐狸 袋鼠','這種動物常在清晨、黃昏和晚上活動'],
+['desert','狐狸 狼','這種動物有些住在沙漠，有些住在別的地方'],
+['diet','樹懶','這種動物有些只吃樹葉，有些也會吃小蟲'],
+['tail','樹懶','這種動物有些有很短的尾巴，有些沒有'],
+['w','水獺','這種動物大多住在淡水，也會到海邊'],
+['scale','河狸','這種動物只有身體的一部分有鱗片'],
+['night','倉鼠','這種動物白天和晚上都可能出來活動'],
+['swim','狗','這種動物大部分會游泳，有些不太會'],
+['fly','雞','這種動物只能飛一小段距離'],
+['fly','鵝','這種動物會飛，但因為身體重，飛不高也飛不遠'],
+['w','鴨子','這種動物大多住在淡水，也有些會到海邊'],
+['w','白鷺鷥','這種動物大多住在淡水溼地，也會到海邊'],
+['night','貓頭鷹','這種動物大部分在晚上活動，也有少數在白天活動'],
+['diet','啄木鳥','這種動物主要吃昆蟲，也會吃果實'],
+['w','鯊魚 水母','這種動物大多住在海裡，少數住在淡水'],
+['night','青蛙 蜘蛛','這種動物有些晚上活動，有些白天活動'],
+['hib','青蛙','這種動物住在比較冷的地方會冬眠'],
+['swim','蛇','這種動物有些很會游泳，有些不太會'],
+['egg','蜥蜴','這種動物大部分會生蛋，有些直接生出小寶寶'],
+['diet','海龜','這種動物有些只吃海草，有些什麼都吃'],
+['poison','瓢蟲','這種動物身體裡有難吃的毒素保護自己'],
+['poison','章魚','這種動物有毒，但大部分對人沒有危險'],
+['night','獨角仙','這種動物常在傍晚和晚上活動'],
+['fly','螳螂','這種動物有些會飛，有些翅膀很短不會飛'],
+['fly','螢火蟲','這種動物有些會飛，有些（多半是母的）不會飛'],
+['night','螢火蟲','這種動物大多在傍晚和晚上活動，也有些在白天活動'],
+['hib','蝸牛','這種動物有些會冬眠，有些在夏天乾旱時休眠'],
+['spine','海星','這種動物有些身上有刺，有些沒有'],
+['swim','海馬','這種動物會游泳，但游得很慢'],
+];
+A.forEach(a=>{(FIX_ADD[a.n]||'').split(' ').filter(Boolean).forEach(f=>a.f.add(f));(FIX_DEL[a.n]||'').split(' ').filter(Boolean).forEach(f=>a.f.delete(f));if(FIX_DIET[a.n])a.d=FIX_DIET[a.n];if(FIX_WT[a.n])a.wt=FIX_WT[a.n]});
+FIX_MIX.forEach(([k,ns,note])=>ns.split(' ').forEach(n=>{(MIX[n]=MIX[n]||{})[k]=note}));
+// 大部分「沒有」但有例外：回答「沒有／不是」並附備註
+const SRC={"狗": ["w:Dog", "w:Dog_agility"], "貓": ["w:Cat"], "兔子": ["w:European_rabbit"], "羊": ["w:Sheep"], "牛": ["w:Cattle"], "馬": ["w:Horse"], "斑馬": ["w:Zebra"], "老虎": ["w:Tiger"], "獅子": ["w:Lion"], "大象": ["w:Elephant"], "長頸鹿": ["w:Giraffe"], "猴子": ["https://taieol.tw/pages/73696", "http://web2.nmns.edu.tw/Exhibits/93/monkey/in-3.htm", "w:Macaque"], "熊": ["w:Bear", "https://zoo.kcg.gov.tw/zh-tw/animal/17/"], "熊貓": ["w:Giant_panda"], "無尾熊": ["w:Koala"], "松鼠": ["w:Squirrel"], "老鼠": ["w:House_mouse"], "蝙蝠": ["w:Bat", "https://conservation.forest.gov.tw/File.aspx?fno=65477"], "鯨魚": ["w:Whale", "https://www.cna.com.tw/news/ahel/202608050192.aspx"], "海豚": ["w:Common_bottlenose_dolphin", "https://news.ltn.com.tw/news/life/breakingnews/5471088"], "豬": ["w:Pig"], "狐狸": ["w:Red_fox"], "狼": ["w:Wolf"], "梅花鹿": ["w:Sika_deer", "https://zoo.kcg.gov.tw/zh-tw/animal/55/"], "河馬": ["w:Hippopotamus"], "犀牛": ["w:Rhinoceros"], "駱駝": ["w:Camel", "w:Dromedary"], "袋鼠": ["w:Kangaroo"], "刺蝟": ["w:Hedgehog"], "樹懶": ["w:Sloth", "https://zoo.kcg.gov.tw/zh-tw/animal/24"], "水獺": ["w:Eurasian_otter", "https://udn.com/news/story/7470/9529313"], "海豹": ["w:Earless_seal"], "浣熊": ["w:Raccoon"], "大猩猩": ["w:Gorilla"], "花豹": ["w:Leopard"], "驢子": ["w:Donkey"], "河狸": ["w:Beaver"], "倉鼠": ["w:Golden_hamster"], "北極熊": ["w:Polar_bear"], "水牛": ["w:Water_buffalo", "https://www.moa.gov.tw/ws.php?id=12559"], "山羊": ["w:Goat"], "穿山甲": ["https://taieol.tw/pages/75630/articles"], "雞": ["w:Chicken"], "鴨子": ["w:Mallard"], "麻雀": ["w:Eurasian_tree_sparrow"], "老鷹": ["w:Crested_serpent_eagle"], "貓頭鷹": ["w:Owl"], "鸚鵡": ["w:Parrot"], "企鵝": ["w:Penguin"], "紅鶴": ["w:Flamingo"], "火雞": ["w:Domestic_turkey"], "鴿子": ["w:Rock_dove"], "孔雀": ["w:Indian_peafowl"], "天鵝": ["w:Swan"], "鵝": ["w:Domestic_goose"], "烏鴉": ["w:Large-billed_crow"], "燕子": ["w:Barn_swallow"], "白鷺鷥": ["w:Little_egret"], "啄木鳥": ["w:Woodpecker"], "鴕鳥": ["w:Common_ostrich"], "吳郭魚": ["w:Nile_tilapia", "https://udn.com/news/story/7241/9086396"], "小丑魚": ["w:Ocellaris_clownfish", "https://www.greenpeace.org/taiwan/?p=32936"], "鯊魚": ["w:Shark"], "河豚": ["w:Tetraodontidae"], "金魚": ["w:Goldfish"], "海馬": ["w:Seahorse"], "青蛙": ["w:Frog"], "烏龜": ["w:Turtle"], "蛇": ["w:Snake"], "鱷魚": ["w:Crocodile"], "蜥蜴": ["w:Lizard"], "壁虎": ["w:Gecko"], "海龜": ["w:Sea_turtle", "https://udn.com/news/story/7470/9383284"], "螞蟻": ["w:Ant", "https://www.forest.gov.tw/MagazineFile/7436"], "蝴蝶": ["w:Butterfly"], "蜜蜂": ["w:Western_honey_bee"], "瓢蟲": ["w:Coccinellidae"], "獨角仙": ["w:Japanese_rhinoceros_beetle", "https://udn.com/news/story/7470/9626379"], "蟋蟀": ["w:Cricket_(insect)"], "蚊子": ["w:Mosquito"], "蒼蠅": ["w:Housefly"], "蟑螂": ["w:Cockroach"], "毛毛蟲": ["w:Caterpillar", "https://www.nmns.edu.tw/ch/learn/museum-education/naturalist/scienceimages/detail/SciencePhotography-09050/"], "蜻蜓": ["w:Dragonfly"], "螳螂": ["w:Mantis", "https://biblio.taieol.tw/pages/107972"], "螢火蟲": ["w:Firefly"], "蟬": ["w:Cicada", "https://www.nmns.edu.tw/ch/learn/museum-education/naturalist/scienceimages/detail/SciencePhotography-08036"], "鍬形蟲": ["w:Stag_beetle"], "竹節蟲": ["w:Phasmatodea"], "蜘蛛": ["w:Spider"], "章魚": ["w:Octopus"], "螃蟹": ["w:Crab"], "蝦子": ["w:Shrimp"], "蝸牛": ["w:Land_snail"], "蚯蚓": ["w:Earthworm"], "水母": ["w:Jellyfish"], "魷魚": ["w:Squid"], "龍蝦": ["w:Lobster"], "牡蠣": ["w:Oyster"], "海星": ["w:Starfish"], "寄居蟹": ["w:Hermit_crab"], "蠍子": ["w:Scorpion", "https://taieol.tw/pages/213185"], "蜈蚣": ["w:Centipede"], "蛞蝓": ["w:Slug"]};
+const MIXN={河馬:{swim:'這種動物大多在水底走路，不太會游泳'},蛇:{poison:'這種動物大部分沒有毒，少數有毒'},蜥蜴:{poison:'這種動物大部分沒有毒，少數有毒'}};
+delete MIX['蛇'].poison;delete MIX['河豚'].spine;
+Object.assign(FT,{tw:['有','臺灣有這種動物','臺灣沒有這種動物'],forest:['是','牠住在山上或森林裡','牠不住在山上或森林裡'],grass:['是','牠住在草原上','牠不住在草原上'],desert:['是','牠住在沙漠','牠不住在沙漠'],cold:['是','牠住在很冷的地方','牠不住在很冷的地方'],night:['是','牠晚上才出來活動','牠主要在白天活動'],hib:['會','牠會冬眠','牠不會冬眠'],poison:['有','牠有毒','牠沒有毒'],spine:['有','牠身上有刺','牠身上沒有刺'],group:['是','牠一群一群生活','牠通常不是一群一群生活'],seg:['是','牠的身體是一節一節的','牠的身體不是一節一節的'],ear:['有','看得到牠的耳朵','看不到牠的耳朵'],molt:['會','牠會脫皮','牠不會脫皮']});
+function judge(p,a){const r=judge0(p,a);
+ const fk=p.k==='f'?p.key:p.k==='hab'?'w':p.k==='diet'?'diet':p.k==='col'?'color':null;
+ const m=fk&&MIX[a.n]&&MIX[a.n][fk];if(m){r.v='mix';r.mix=m}
+ const mn=fk&&MIXN[a.n]&&MIXN[a.n][fk];if(mn){r.v=false;r.mix=mn}return r}
+function judge0(p,a){
+ const N=a.note;
+ if(p.k==='name')return{v:p.a===a,fact:p.a===a?`沒錯，就是${a.n}！`:`牠不是${p.name}`};
+ if(p.k==='col'){const has=p.cols.every(x=>a.col.includes(x));return{v:has,fact:a.col?'牠身上的顏色有'+[...a.col].map(x=>COLN[x]).join('、'):'牠有很多種顏色'}}
+ if(p.k==='diet'){const map={肉:'牠吃肉',植:'牠吃植物',雜:'牠肉和植物都吃（雜食）'};
+  const v=p.strict||p.v==='雜'?a.d===p.v:(a.d===p.v||a.d==='雜');return{v,fact:map[a.d],note:N.diet}}
+ if(p.k==='hab'){const txt=['牠住在陸地上','牠住在水裡','牠在水裡和陸地都能生活'],wn={f:'淡水',s:'海水',fs:'淡水和海水'}[a.wt];
+  const fact=txt[a.w]+(wn?`（${wn}）`:'');
+  if(p.v==='s'||p.v==='f')return{v:a.wt.includes(p.v),fact,note:N.w};
+  return{v:a.w===2||a.w===p.v,fact,note:N.w}}
+ if(p.k==='legs'){const L=a.legs,n=p.n;const v=p.op==='='?L===n:p.op==='>'?L>n:p.op==='>='?L>=n:p.op==='<'?L<n:L<=n;
+  return{v,fact:L?`牠有${L}隻腳`:'牠沒有腳',note:N.legs}}
+ if(p.k==='cat'){const v=a.g===p.g;return{v,fact:`牠是${GN[a.g]}`,note:N.group}}
+ const k=p.key,has=k==='small'?!a.f.has('big'):a.f.has(k);
+ return{v:has,fact:FT[k][has?1:2],note:N[k==='small'?'big':k]}
+}
+const badge=(p,v)=>{if(v==='mix')return[p.neg?'是':p.type,'y'];const t=p.neg?v!==true:v===true;
+ if(p.neg)return t?['是','y']:['不是','n'];return t?[p.type,'y']:[{有:'沒有',會:'不會',是:'不是'}[p.type],'n']};
+const key=(p,v)=>v==='mix'?'y':(p.neg?v!==true:v===true)?'y':'n';
+
+// 狀態
+let S={qn:10,board:true,hint:true,pool:A.map(a=>a.n)};
+try{Object.assign(S,JSON.parse(localStorage.getItem('animal-dicho')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('animal-dicho',JSON.stringify(S))}catch(e){}};
+let G={round:0,target:null,qs:[],extra:0,recent:[],photo:null};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const poolA=()=>A.filter(a=>S.pool.includes(a.n));
+
+function newRound(){
+ const P=poolA();if(!P.length)return;
+ let C=P.filter(a=>!G.recent.includes(a.n));if(!C.length)C=P;
+ G.target=C[Math.floor(Math.random()*C.length)];
+ G.recent=[G.target.n,...G.recent].slice(0,Math.min(6,P.length-1));
+ G.round++;G.qs=[];G.extra=0;G.photo=null;G.guess=null;G.cong=false;$('photo').value='';
+ $('qi').value='';setMsg('新的動物已經藏好了！開始提問吧。');render();
+}
+const total=()=>S.qn+G.extra;
+function setMsg(t,err){const m=$('msg');m.textContent=t;m.className='msg'+(err?' err':'')}
+function render(){
+ const left=total()-G.qs.length;
+ $('round').textContent=`第 ${G.round} 回合`;$('left').textContent=left;
+ $('dots').innerHTML=Array.from({length:total()},(_,i)=>`<i class="${i<left?'on':''}"></i>`).join('');
+ $('qi').disabled=$('bAsk').disabled=left<=0;
+ if(left<=0)setMsg('問題用完了！大家討論一下牠是什麼動物，再請老師揭曉謎底。');
+ $('empty').style.display=G.qs.length?'none':'';
+ $('log').innerHTML=G.qs.map((q,i)=>{const[b,c]=badge(q.p,q.r.v);
+  return`<li><span class="n">第${i+1}題</span><span class="t">${esc(q.text)}</span><span class="bd ${c}">${b}</span>${q.r.mix?`<span class="m">備註：${esc(q.r.mix)}</span>`:''}</li>`}).join('');
+ $('bUndo').disabled=!G.qs.length;
+ $('boardP').style.display=S.board?'':'none';
+
+ const P=poolA();let alive=0;
+ $('wall').innerHTML=P.map(a=>{let out=0;G.qs.some((q,i)=>{if(key(q.p,judge(q.p,a).v)!==key(q.p,q.r.v)){out=i+1;return true}});if(!out)alive++;
+  return`<div class="ac${out?' out':''}" title="${esc(a.n)}">${pic(a,'e')}<span class="nm">${esc(a.n)}</span>${out?`<span class="x">第${out}題</span>`:''}</div>`}).join('');
+ $('cnt').textContent=`還有 ${alive} 隻可能，已排除 ${P.length-alive} 隻`;
+ $('hints').style.display=S.hint?'':'none';
+}
+const HINTS=[['身體外形',['有翅膀嗎','有羽毛嗎','身上有毛嗎','有鱗片嗎','有殼嗎','有尾巴嗎','有觸角嗎','有角嗎','看得到耳朵嗎','身上有刺嗎','身體是一節一節的嗎','有毒嗎','比大人還大嗎']],
+['腳',['有腳嗎','是兩隻腳嗎','是四隻腳嗎','是六隻腳嗎','是八隻腳嗎','腳超過八隻嗎']],
+['顏色',['是黑色的嗎','身上有白色嗎','是咖啡色的嗎','身上有黃色嗎','身上有紅色嗎','是綠色的嗎','是灰色的嗎']],
+['運動方式',['會飛嗎','會游泳嗎','會跳嗎','會爬樹嗎']],
+['吃什麼',['是肉食性動物嗎','是草食性動物嗎','是雜食性動物嗎','會吃肉嗎','會吃植物嗎']],
+['住在哪裡',['住在水裡嗎','住在陸地上嗎','住在海裡嗎','住在淡水嗎','住在山上或森林裡嗎','住在草原上嗎','住在沙漠嗎','住在很冷的地方嗎','臺灣有這種動物嗎']],
+['生活習性',['晚上才出來活動嗎','會冬眠嗎','是一群一群生活的嗎','會脫皮嗎','會生蛋嗎','小時候喝媽媽的奶嗎','人們會飼養牠嗎']],
+['動物分類',['是哺乳類嗎','是鳥類嗎','是魚類嗎','是兩生類嗎','是爬蟲類嗎','是昆蟲嗎']]];
+$('hints').innerHTML='<h3 style="margin-top:0">提問小幫手：點一下放進輸入框（前面會自動加上「牠」），也可以自己改字</h3>'+'<div class="hgs">'+[[0,1,3],[2,4,7],[5,6]].map(c=>'<div class="hc">'+c.map(i=>HINTS[i]).map(([h,l])=>`<div class="hg"><h3>${h}</h3><div class="chips">${l.map(t=>`<button type="button" class="chip" data-q="${/^(臺灣|人們)/.test(t)?'':'牠'}${t}？">${t}？</button>`).join('')}</div></div>`).join('')+'</div>').join('')+'</div>';
+$('hints').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('qi').value=b.dataset.q;$('qi').focus()});
+function ask(){if(total()-G.qs.length<=0)return;
+ const text=$('qi').value.trim();const p=parse(text);
+ if(p.err){setMsg(p.err,true);return}
+ const r=judge(p,G.target);G.qs.push({text:/[？?]$/.test(text)?text:text+'？',p,r});
+ $('qi').value='';setMsg('');render();
+ const q=G.qs[G.qs.length-1],[b,c]=badge(p,r.v);
+ $('popN').textContent=`第 ${G.qs.length} 題`;$('popQ').textContent=q.text;
+ $('popA').textContent=b;$('popA').className='pa '+c;$('popM').textContent=r.mix?'備註：'+r.mix:'';$('pop').classList.add('show');$('qi').blur();}
+const enter=(el,fn)=>el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.stopPropagation();fn()}});
+$('bAsk').addEventListener('click',ask);enter($('qi'),ask);
+$('f').addEventListener('submit',e=>e.preventDefault());
+const closePop=()=>{if(!$('pop').classList.contains('show'))return;$('pop').classList.remove('show');
+ const P=poolA(),alive=P.filter(a=>G.qs.every(q=>key(q.p,judge(q.p,a).v)===key(q.p,q.r.v)));
+ if(alive.length===1&&alive[0]===G.target&&!G.cong){G.cong=true;G.guess=G.guess||{mode:'type',left:3,wrong:[],ch:null};G.guess.done=true;reveal(true);return}
+ if(total()-G.qs.length<=0&&!(G.guess&&G.guess.done))openGuess();else if(!$('qi').disabled)$('qi').focus()};
+// 猜答案
+function openGuess(){if(!G.guess)G.guess={mode:'type',left:3,wrong:[],done:false,ch:null};$('gRes').textContent='';$('gRes').className='gres';
+ drawGuess();$('ovG').classList.add('show');if(G.guess.mode==='type'&&!G.guess.done)$('gI').focus()}
+function drawGuess(){const g=G.guess;
+ $('gT').textContent=g.done?'結果揭曉！':`${G.qs.length} 個問題問完了！牠是什麼動物？`;
+ $('gLog').innerHTML=G.qs.length?G.qs.map((q,i)=>{const[b,c]=badge(q.p,q.r.v);return`<li><span class="n">第${i+1}題</span><span class="t">${esc(q.text)}</span><span class="bd ${c}">${b}</span>${q.r.mix?`<span class="m">備註：${esc(q.r.mix)}</span>`:''}</li>`}).join(''):'';
+ $('gLives').innerHTML=[0,1,2].map(i=>`<i class="${i<g.left?'':'off'}"></i>`).join('');
+ $('gF').style.display=g.mode==='type'&&!g.done?'':'none';
+ $('gPick').style.display=g.mode==='pick'?'':'none';
+ if(g.mode==='pick')$('gPick').innerHTML=g.ch.map((a,i)=>`<button type="button" data-i="${i}" class="${g.wrong.includes(a)?'bad':g.win===a?'good':''}" ${g.done||g.wrong.includes(a)?'disabled':''}>${pic(a,'e')}<span>${esc(a.n)}</span></button>`).join('')}
+function result(ok,label){const g=G.guess,r=$('gRes');
+ if(ok){g.done=true;g.win=G.target;r.textContent=`答對了！就是${G.target.n}！`;r.className='gres y'}
+ else{g.left--;if(g.left<=0){g.done=true;r.textContent=`「${label}」不對。機會用完了，一起來看謎底吧！`}else r.textContent=`「${label}」不對喔！還有 ${g.left} 次機會`;r.className='gres n'}
+ drawGuess();if(g.done)$('gReveal').focus()}
+function guessGo(){const g=G.guess;if(!g||g.done)return;
+ const t=$('gI').value.replace(/[\s？?。！!，,]/g,'').replace(/^(牠|它|他|答案)?(是|就是)?/,'').replace(/[嗎吧啦]$/,'');
+ if(!t){$('gRes').textContent='請先輸入動物名稱';$('gRes').className='gres n';return}
+ let best=null;for(const a of A)for(const al of a.al)if(t.includes(al)&&(!best||al.length>best.len))best={a,len:al.length};
+ for(const o of OTHER)if(t.includes(o)&&(!best||o.length>best.len))best={a:null,len:o.length};
+ $('gI').value='';result(!!best&&best.a===G.target,t);if(!g.done)$('gI').focus()}
+$('gGo').addEventListener('click',()=>guessGo());enter($('gI'),()=>guessGo());$('gF').addEventListener('submit',e=>e.preventDefault());
+$('gHint').onclick=()=>{const g=G.guess,T=G.target;
+ const sc=a=>G.qs.filter(q=>key(q.p,judge(q.p,a).v)===key(q.p,q.r.v)).length;
+ const sh=x=>{for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
+ const O=sh(poolA().filter(a=>a!==T)).sort((a,b)=>sc(b)-sc(a));
+ g.ch=sh([T,...sh(O.slice(0,14)).slice(0,9)]);g.mode='pick';g.left=3;g.wrong=[];
+ $('gRes').textContent='從下面這些動物裡選出正確答案！';$('gRes').className='gres';drawGuess()};
+$('gPick').addEventListener('click',e=>{const b=e.target.closest('button');const g=G.guess;if(!b||!g||g.done)return;const a=g.ch[+b.dataset.i];
+ if(a!==G.target)g.wrong.push(a);result(a===G.target,a.n)});
+$('gClose').onclick=()=>$('ovG').classList.remove('show');
+$('gReveal').onclick=()=>reveal();
+$('bGuess').onclick=openGuess;
+$('pop').addEventListener('click',closePop);
+$('bUndo').onclick=()=>{G.qs.pop();setMsg('已收回上一題。');render()};
+$('bMore').onclick=()=>{G.extra++;setMsg('多給一題！');render()};
+$('bNext').onclick=newRound;
+// 偷看
+const pk=$('peek');const show=on=>{$('pv').textContent=G.target?(G.target.e&&emojiOK(G.target.e)?G.target.e:'')+' '+G.target.n:'';pk.classList.toggle('on',on)};
+$('bPeek').addEventListener('pointerdown',()=>show(true));['pointerup','pointerleave','pointercancel','blur'].forEach(ev=>$('bPeek').addEventListener(ev,()=>show(false)));
+// 揭曉
+const FACTS=a=>{const out=[GN[a.g],a.legs?`${a.legs}隻腳`:'沒有腳',['住在陸地','住在水裡','水陸都能生活'][a.w]+({f:'（淡水）',s:'（海水）',fs:'（淡水、海水都有）'}[a.wt]||''),{肉:'吃肉',植:'吃植物',雜:'雜食'}[a.d]];
+ ['wing','fly','feather','fur','scale','shell','tail','ant','horn','swim','jump','climb','egg','milk','big'].forEach(k=>{if(a.f.has(k))out.push(FT[k][1].replace(/^牠(的)?/,''))});return out};
+function reveal(cong){const a=G.target;if(!a)return;cong=cong===true;G.lastCong=cong;
+ $('rvC').style.display=cong?'':'none';$('rvT').textContent=cong?`只剩下一種可能，問了 ${G.qs.length} 題就找到答案！`:'謎底是……';$('ovG').classList.remove('show');
+ $('pic').innerHTML=G.photo?`<img alt="${esc(a.n)}的照片" src="${G.photo}">`:(a.e&&emojiOK(a.e)?`<span role="img" aria-label="${esc(a.n)}">${a.e}</span>`:`<span class="chb">${esc(a.n)}<small>可以按「換成自己的照片」放上照片</small></span>`);
+ $('rvN').textContent=a.n;$('rvG').textContent=GN[a.g];
+ $('rvF').innerHTML=FACTS(a).map(t=>`<span>${esc(t)}</span>`).join('');
+ $('rvNote').textContent=Object.values(a.note).join('；');
+ $('rvSrc').innerHTML=(SRC[a.n]||[]).length?'資料來源：'+SRC[a.n].map(u=>{const w=u.startsWith('w:');const href=w?'https://en.wikipedia.org/wiki/'+u.slice(2):u;const lab=w?'Wikipedia（英文）':new URL(href).hostname.replace(/^www\./,'');return`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(lab)}</a>`}).join('、'):'';
+ $('yt').href='https://www.youtube.com/results?search_query='+encodeURIComponent(a.n+' 動物 介紹 兒童 自然');
+ $('rvP').innerHTML=G.qs.length?G.qs.map(q=>{const[b]=badge(q.p,q.r.v);return`<li>${esc(q.text)} → <b>${b}</b>${q.r.mix?'（'+esc(q.r.mix)+'）':''}</li>`}).join(''):'<li>這回合還沒有提問。</li>';
+ $('ovR').classList.add('show');$('rvClose').focus()}
+$('bReveal').onclick=reveal;
+$('photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{G.photo=r.result;reveal(G.lastCong)};r.readAsDataURL(f)});
+$('rvClose').onclick=()=>$('ovR').classList.remove('show');
+$('rvNext').onclick=()=>{$('ovR').classList.remove('show');newRound()};
+// 設定
+function drawPool(){const grp={};A.forEach(a=>(grp[a.g]=grp[a.g]||[]).push(a));
+ $('pool').innerHTML=Object.keys(grp).map(g=>`<fieldset><legend>${GN[g]}</legend><div class="pl">${grp[g].map(a=>`<label><input type="checkbox" value="${esc(a.n)}" ${S.pool.includes(a.n)?'checked':''}>${a.e&&emojiOK(a.e)?a.e:''} ${esc(a.n)}</label>`).join('')}</div></fieldset>`).join('');pc()}
+const pc=()=>{$('pc').textContent=`（已選 ${S.pool.length} / ${A.length} 隻）`};
+$('pool').addEventListener('change',()=>{S.pool=[...$('pool').querySelectorAll('input:checked')].map(i=>i.value);pc()});
+$('pAll').onclick=()=>{S.pool=A.map(a=>a.n);drawPool()};$('pNone').onclick=()=>{S.pool=[];drawPool()};
+const qv=()=>{$('qnV').textContent=S.qn};
+$('qm').onclick=()=>{S.qn=Math.max(1,S.qn-1);qv()};$('qp').onclick=()=>{S.qn=Math.min(30,S.qn+1);qv()};
+function openSet(){qv();$('oBoard').checked=S.board;$('oHint').checked=S.hint;$('sErr').textContent='';drawPool();$('ovS').classList.add('show');$('sStart').focus()}
+function applySet(){S.board=$('oBoard').checked;S.hint=$('oHint').checked;save()}
+$('bSet').onclick=openSet;
+$('sClose').onclick=()=>{if(S.pool.length<2){$('sErr').textContent='題庫至少要選 2 隻動物。';return}applySet();$('ovS').classList.remove('show');render()};
+$('sStart').onclick=()=>{if(S.pool.length<2){$('sErr').textContent='題庫至少要選 2 隻動物。';return}applySet();$('ovS').classList.remove('show');G.round=0;G.recent=[];newRound()};
+document.addEventListener('keydown',e=>{if($('pop').classList.contains('show')&&['Escape','Enter',' '].includes(e.key)){e.preventDefault();closePop();return}
+ if(e.key==='Escape'){$('ovR').classList.remove('show');$('ovG').classList.remove('show');if($('ovS').classList.contains('show'))$('sClose').click()}});
+S.pool=S.pool.filter(n=>A.some(a=>a.n===n));const kn=S.known||RAW.slice(0,48).map(r=>r[0]);A.forEach(a=>{if(!kn.includes(a.n)&&!S.pool.includes(a.n))S.pool.push(a.n)});S.known=A.map(a=>a.n);if(S.pool.length<2)S.pool=A.map(a=>a.n);save();
+newRound();openSet();
+}
+</script>
+</body>
+</html>
